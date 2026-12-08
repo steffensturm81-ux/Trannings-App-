@@ -171,3 +171,21 @@ textarea { min-height: 92px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* V6: narrow screens and long report values */
+.report-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.report-stat, .session-copy, .metric-card { min-width: 0; overflow-wrap: anywhere; }
+.bottom-nav button { min-width: 0; flex: 1; max-width: 120px; }
+@media (max-width: 540px) {
+  .report-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .week-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .week-picker button { padding-inline: .4rem; overflow-wrap: anywhere; }
+  .session-actions button { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 380px) {
+  .session-card { grid-template-columns: minmax(0, 1fr); }
+  .session-ring { margin-inline: auto; }
+  .section-heading { flex-wrap: wrap; }
+  .bottom-nav { gap: .15rem; }
+  .bottom-nav button { padding-inline: .15rem; }
+}

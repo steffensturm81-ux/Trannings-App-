@@ -19,7 +19,8 @@ const hints = [
   'Deload · weniger Sätze und leichter trainieren'
 ];
 
-let S = {week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], sound: true};
+const defaultState = () => ({week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], sound: true});
+let S = defaultState();
 
 function validState(value) {
   return value && typeof value === 'object' && value.log && typeof value.log === 'object' && !Array.isArray(value.log);
@@ -27,21 +28,22 @@ function validState(value) {
 
 function loadState(value) {
   if (!validState(value)) throw new Error('Ungültiges Backup');
-  S = {...S, ...value};
-  S.week = Math.max(1, Math.floor(Number(S.week) || 1));
-  S.day = Math.min(3, Math.max(0, Number(S.day) || 0));
+  S = {...defaultState(), ...value};
+  S.week = Math.min(10000, Math.max(1, Math.floor(Number(S.week) || 1)));
+  S.day = Math.min(D.length - 1, Math.max(0, Math.floor(Number(S.day) || 0)));
   S.mx = S.mx || {};
   S.dur = S.dur || {};
   S.sessions = Array.isArray(S.sessions) ? S.sessions : [];
   S.sound = S.sound !== false;
   if (S.t && !S.running) S.running = {key: S.week + '|' + S.day, start: S.t};
   delete S.t;
-  if (S.running?.key) {
+  if (S.running) {
     const [week, day] = String(S.running.key).split('|').map(Number);
-    if (week > 0 && day >= 0 && day < D.length) {
+    if (Number.isSafeInteger(week) && week > 0 && week <= 10000 && Number.isInteger(day) && day >= 0 && day < D.length && Number.isFinite(S.running.start) && S.running.start > 0 && S.running.start <= Date.now()) {
       S.week = week;
       S.day = day;
-    }
+      if (!Array.isArray(S.running.before)) S.running.before = Object.keys(S.log).filter(key => S.log[key]?.d && !(S.log[key].completedAt >= S.running.start));
+    } else delete S.running;
   }
 }
 
@@ -117,14 +119,14 @@ function hideReport() {
   element.innerHTML = '';
 }
 
-function renderTraining() {
-  hideReport();
+function renderTraining({preserveReport = false} = {}) {
+  if (!preserveReport) hideReport();
   $('#weeks').innerHTML = `
     <button data-week="${Math.max(1, S.week - 1)}" aria-label="Vorherige Trainingswoche">Zurück</button>
     <button class="active" id="weekJump">Woche ${S.week}</button>
-    <button data-week="${S.week + 1}" aria-label="Nächste Trainingswoche">Weiter</button>
+    <button data-week="${Math.min(10000, S.week + 1)}" aria-label="Nächste Trainingswoche">Weiter</button>
     <button id="deload" class="${S.deload?.[S.week] ? 'active' : ''}">${S.deload?.[S.week] ? 'Deload aktiv' : 'Deload für diese Woche'}</button>`;
-  $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
+  $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
 
   const day = D[S.day];
   $('#hint').textContent = S.deload?.[S.week] ? hints[3] : hints[(S.week - 1) % 3];
@@ -385,19 +387,26 @@ document.addEventListener('click', event => {
     if (activeSelectionBlocked()) return;
     const week = Number(prompt('Zu welcher Trainingswoche wechseln?', S.week));
     if (Number.isSafeInteger(week) && week > 0 && week <= 10000) {
+      if (week === S.week) return;
       S.week = week;
-      saveState();
+      stopRest();
       renderTraining();
     }
   } else if (button.id === 'deload') {
+    if (activeSelectionBlocked()) return;
     S.deload = S.deload || {};
     S.deload[S.week] = !S.deload[S.week];
     saveState();
     renderTraining();
   } else if (button.dataset.week || button.dataset.day !== undefined) {
     if (activeSelectionBlocked()) return;
-    if (button.dataset.week) S.week = Number(button.dataset.week);
-    else S.day = Number(button.dataset.day);
+    const week = button.dataset.week ? Number(button.dataset.week) : S.week;
+    const day = button.dataset.day !== undefined ? Number(button.dataset.day) : S.day;
+    if (!Number.isSafeInteger(week) || week < 1 || week > 10000 || !Number.isInteger(day) || !D[day]) return;
+    if (week === S.week && day === S.day) return;
+    S.week = week;
+    S.day = day;
+    stopRest();
     saveState();
     renderTraining();
   } else if (button.dataset.pause) {
@@ -405,7 +414,7 @@ document.addEventListener('click', event => {
   } else if (button.dataset.report) {
     const entry = S.sessions.find(session => String(session.end) === button.dataset.report);
     if (entry) {
-      if (S.running && S.running.key !== entry.key) {
+      if (S.running) {
         alert('Beende zuerst das laufende Training.');
         return;
       }
@@ -413,7 +422,7 @@ document.addEventListener('click', event => {
       if (!Number.isSafeInteger(week) || week < 1 || !D[day]) return;
       S.week = week;
       S.day = day;
-      saveState();
+      stopRest();
       renderTraining();
       setView('train');
       showReport(entry);
@@ -430,7 +439,10 @@ document.addEventListener('input', event => {
   }
   if (!target.dataset.k) return;
   const value = S.log[target.dataset.k] || (S.log[target.dataset.k] = {});
-  if (target.dataset.f === 'd' && target.checked) value.completedAt = Date.now();
+  if (target.dataset.f === 'd') {
+    if (target.checked) value.completedAt = Date.now();
+    else delete value.completedAt;
+  }
   value[target.dataset.f] = target.type === 'checkbox' ? target.checked : target.value;
   saveState();
   updateProgress();
@@ -490,15 +502,20 @@ $('#export').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-$('#import').onclick = () => $('#file').click();
+$('#import').onclick = () => {
+  if (activeSelectionBlocked()) return;
+  $('#file').click();
+};
 $('#file').onchange = async event => {
   const file = event.target.files?.[0];
   if (!file) return;
   try {
     const value = JSON.parse(await file.text());
     if (!validState(value)) throw new Error('Ungültiges Backup');
+    if (S.running) throw new Error('Training läuft');
     if (confirm('Lokale Daten durch dieses Backup ersetzen?')) {
       loadState(value);
+      syncRestFromState();
       saveState();
       syncSettings();
       renderMaxes();
@@ -521,13 +538,24 @@ function recommendIntensity(report, seconds) {
   return {met, density, repRate, score};
 }
 
+function syncRestFromState() {
+  restEnd = Number(S.rest?.end) || 0;
+  restSeconds = Number(S.rest?.seconds) || 90;
+  lastRestSecond = null;
+  restFinishedAnnounced = restEnd > 0 && restEnd <= Date.now();
+  updateTimers();
+  if (S.running || restEnd > Date.now()) void keepAwake();
+  else releaseWakeLockIfIdle();
+}
+
 function measurePerformance(running, seconds) {
   const [week, day] = running.key.split('|').map(Number);
   let sets = 0;
   let reps = 0;
   let volume = 0;
   D[day].e.forEach((exercise, exerciseIndex) => {
-    for (let setIndex = 0; setIndex < exercise[1]; setIndex++) {
+    const setCount = S.deload?.[week] ? Math.min(2, exercise[1]) : exercise[1];
+    for (let setIndex = 0; setIndex < setCount; setIndex++) {
       const key = exerciseKey(week, day, exerciseIndex, setIndex);
       const value = readLog(key);
       if (!value.d || running.before?.includes(key) && !(value.completedAt >= running.start)) continue;
@@ -599,11 +627,10 @@ function showReport(entry) {
   const copy = async value => {
     try {
       await navigator.clipboard.writeText(value);
-      $('#copyStatus').textContent = 'Kopiert. Du kannst den Wert jetzt in YAZIO eintragen.';
+      if ($('#copyStatus')) $('#copyStatus').textContent = 'Kopiert. Du kannst den Wert jetzt in YAZIO eintragen.';
     } catch {
-      $('#yazio').focus();
-      $('#yazio').select();
-      $('#copyStatus').textContent = 'Der Bericht ist markiert. Bitte kopiere ihn manuell.';
+      if ($('#copyStatus')) $('#copyStatus').textContent = 'Automatisches Kopieren nicht verfügbar.';
+      window.prompt('Bitte diesen Wert manuell kopieren:', value);
     }
   };
   $('#copyKcal').onclick = () => copy(String(report.kcal));
@@ -659,10 +686,13 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('storage', event => {
   if (event.key !== STORAGE_KEY || !event.newValue) return;
   try {
+    const previousKey = currentPrefix();
+    const reportWasOpen = !$('#report').hidden;
     loadState(JSON.parse(event.newValue));
+    syncRestFromState();
     syncSettings();
     renderMaxes();
-    renderTraining();
+    renderTraining({preserveReport: reportWasOpen && previousKey === currentPrefix() && !S.running});
     if (view === 'history') renderStats();
   } catch {
     // Keep the current in-memory state if another tab contains invalid data.
@@ -676,5 +706,5 @@ setView('home');
 setInterval(updateTimers, 250);
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline-Modus:', error));
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).catch(error => console.warn('Offline-Modus:', error));
 }
