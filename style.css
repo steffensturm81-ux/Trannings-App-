@@ -306,3 +306,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .module-symbol { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:12px; background:#302719; color:var(--gold-soft); font-size:1.75rem; }
 .module-spotlight > p { margin:0; } .module-spotlight > small { color:var(--muted); } .module-spotlight > button { min-height:44px; }
 .module-settings { border-color:var(--gold); }
+
+/* V6.18: grouped setup */
+.setup-group { gap:.45rem; }
+.setup-group > h2,.setup-group > .card-kicker { margin:0; }
+.setup-group .setup-item { margin-block:.15rem; }
+.setup-content { display:grid; gap:.65rem; padding:.65rem 0 .35rem; min-width:0; }
+.setup-content > p,.setup-content > div > p { margin:0; }
+.athlete-setup { border-color:var(--gold); }

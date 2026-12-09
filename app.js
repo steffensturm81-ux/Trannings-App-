@@ -1021,7 +1021,7 @@ $('#ackUsage').onclick = () => {
   else usageNotice.removeAttribute('open');
 };
 $('#reviewNotice').onclick = openUsageNotice;
-$('#legalLink').addEventListener('click', () => requestAnimationFrame(() => { $('#imprint').open = true; $('#legalInfo').scrollIntoView({block:'start'}); }));
+$('#legalLink').addEventListener('click', () => requestAnimationFrame(() => { $('#legalInfo').open = true; $('#imprint').open = true; $('#legalInfo').scrollIntoView({block:'start'}); }));
 try { if (localStorage.getItem(usageKey) !== 'seen') openUsageNotice(); }
 catch { openUsageNotice(); }
 

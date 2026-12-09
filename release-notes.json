@@ -1,7 +1,6 @@
 {
-  "version": "6.17",
+  "version": "6.18",
   "changes": [
-    "Conditioning Center direkt auf der Startseite entdecken und aktivieren.",
-    "Zusatzmodule und Versionsübersicht aufgeräumt."
+    "Sportliche Einstellungen im Athlete Setup gebündelt."
   ]
 }
