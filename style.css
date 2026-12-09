@@ -250,3 +250,26 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .phase-line .hint { grid-column: 1 / -1; margin: 0 0 .4rem; font-size: .875rem; }
 .phase-line details:not([open]) .hint { display: none; }
 .phase-line summary:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+
+/* V6.10: consistent, clearly identifiable accordion controls */
+.quick-guide > summary, .warmup-menu > summary, .deload-info > summary, .release-notes > summary, .phase-line summary {
+  display: flex; align-items: center; gap: .55rem; min-height: 44px; list-style: none;
+  padding: .5rem .65rem; border: 1px solid #6b5424; border-radius: 10px;
+  background: #242119; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.quick-guide > summary::-webkit-details-marker, .warmup-menu > summary::-webkit-details-marker, .deload-info > summary::-webkit-details-marker, .release-notes > summary::-webkit-details-marker, .phase-line summary::-webkit-details-marker { display: none; }
+.quick-guide > summary::after, .warmup-menu > summary::after, .deload-info > summary::after, .release-notes > summary::after, .phase-line summary::after {
+  content: ''; display: block; flex: 0 0 10px; width: 10px; height: 10px; margin-inline-start: auto; margin-inline-end: 3px;
+  border-right: 2px solid var(--gold-soft); border-bottom: 2px solid var(--gold-soft); transform: translateY(-2px) rotate(45deg);
+}
+.quick-guide[open] > summary::after, .warmup-menu[open] > summary::after, .deload-info[open] > summary::after, .release-notes[open] > summary::after, .phase-line details[open] > summary::after { content: ''; transform: translateY(2px) rotate(225deg); }
+.quick-guide[open] > summary, .warmup-menu[open] > summary, .deload-info[open] > summary, .release-notes[open] > summary, .phase-line details[open] > summary { border-color: var(--gold); background: #302719; }
+.warmup-menu > summary::after { margin-inline-start: 0; }
+.warmup-menu.warmup-complete > summary { border-color: #697d43; }
+.deload-info > summary, .release-notes > summary { color: var(--gold-soft); }
+.deload-info[open] > p { margin-top: .5rem; }
+.phase-line { align-items: start; }
+.phase-line details { display: block; min-width: 0; }
+.phase-line summary { color: var(--gold-soft); font-weight: 650; }
+.phase-line .hint { margin: .5rem 0 0; }
+@media (max-width: 360px) { .phase-line summary { padding-inline: .4rem; gap: .35rem; } }

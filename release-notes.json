@@ -1,8 +1,7 @@
 {
-  "version": "6.9",
+  "version": "6.10",
   "changes": [
-    "Kompakter Wechsel der Saisonphase direkt auf der Trainingsseite, synchron mit Setup.",
-    "Belastungshinweise aufklappbar, Deload-Empfehlung bleibt im Titel sichtbar.",
-    "Anleitung erklärt den manuellen Trainingswochen-Zähler und den direkten Wochensprung."
+    "Alle aufklappbaren Menüs mit einheitlichen goldenen Richtungspfeilen und klarer Touchfläche.",
+    "Offene und geschlossene Bereiche besser erkennbar, ohne zusätzliche große Elemente auf der Trainingsseite."
   ]
 }
