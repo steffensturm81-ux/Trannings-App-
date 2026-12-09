@@ -30,7 +30,7 @@
   <header class="topbar">
     <button class="brand" data-view="home" aria-label="GRIDIRON Startseite öffnen">
       <img src="gridiron-preview.jpg" width="46" height="46" alt="">
-      <span><strong>GRIDIRON</strong><small>Football Performance · V6.8</small></span>
+      <span><strong>GRIDIRON</strong><small>Football Performance · V6.9</small></span>
     </button>
     <span class="week-chip">Woche <b id="headerWeek">1</b></span>
   </header>
@@ -58,7 +58,7 @@
             <li><strong>Workout starten.</strong> Tippe vor dem Warm-up auf „Training starten“. Hake die Warm-up-Übungen ab. Die Zeichnungen zeigen die Bewegungen schematisch; Technikvideos öffnen eine YouTube-Suche.</li>
             <li><strong>Sätze dokumentieren.</strong> Trage das tatsächlich verwendete Gewicht in kg und die geleisteten Wiederholungen, Sekunden oder Meter entsprechend der Übung ein. Bei einseitigen Übungen orientiere dich an der Angabe pro Seite bzw. Bein. Vorschläge in den Eingabefeldern sind keine gespeicherten Werte. Hake erst nach dem Satz ab; die Satzpause startet automatisch. Trainiere technisch sauber, mit Wiederholungen in Reserve und ohne erzwungene Steigerungen.</li>
             <li><strong>Training abschließen.</strong> Tippe auf „Training beenden“. Der Post Game Report zeigt Dauer, Sätze, Wiederholungen, protokollierte Last und geschätzte aktive Kalorien. Du kannst die Intensität anpassen und die Kalorien oder den Bericht für YAZIO kopieren. Die Übernahme in YAZIO erfolgt manuell.</li>
-            <li><strong>Fortschritt verfolgen.</strong> Unter Verlauf findest du deine abgeschlossenen Einheiten, Gewichtsentwicklung und gespeicherten Reports. Wechsle zur nächsten Woche, wenn du deinen Wochenplan abgeschlossen hast.</li>
+            <li><strong>Fortschritt verfolgen.</strong> Unter Verlauf findest du deine abgeschlossenen Einheiten, Gewichtsentwicklung und gespeicherten Reports. Wechsle manuell zur nächsten Trainingswoche, wenn du deinen Wochenplan abgeschlossen hast. Die Wochenzahl ist keine Kalenderwoche und läuft nicht automatisch weiter. Sie ordnet deine Einträge zu und steuert den Off-Season-Vier-Wochen-Zyklus. Über die mittlere Wochenschaltfläche kannst du direkt zu einer anderen Woche springen. Ein Wechsel der Saisonphase setzt den Zähler nicht zurück.</li>
           </ol>
           <h3>Auf dem iPhone, Android &amp; offline</h3>
           <p>Öffne den App-Link in Safari, tippe auf Teilen und wähle „Zum Home-Bildschirm“. Unter Android öffne den Link in Chrome und wähle im Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“. Updates findest du unter Setup. Nach einem vollständigen Online-Aufruf und erfolgreichem Offline-Cache kannst du auch ohne Internet trainieren. Externe Technikvideos benötigen Internet.</p>
@@ -104,7 +104,10 @@
       </div>
 
       <div class="week-picker card" id="weeks"></div>
-      <p id="hint" class="hint"></p>
+      <div class="phase-line">
+        <select id="quickSeasonPhase" aria-label="Trainingsphase auswählen"><option value="off">Off-Season</option><option value="pre">Pre-Season</option><option value="in">In-Season</option></select>
+        <details id="phaseHelp"><summary id="phaseSummary">Belastungshinweise</summary><p id="hint" class="hint"></p></details>
+      </div>
       <div class="day-tabs" id="days"></div>
 
       <article class="card session-card">
@@ -137,10 +140,10 @@
       <div class="section-heading"><div><p class="eyebrow">EINSTELLUNGEN</p><h1>Deine App</h1></div></div>
 
       <article class="card settings-card">
-        <div><h2>App-Version V6.8</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
+        <div><h2>App-Version V6.9</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
         <button id="checkUpdate">Nach Updates suchen</button>
         <p id="updateStatus" role="status">Update-Suche wird vorbereitet.</p>
-        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.8</h3><ul><li>Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.</li><li>Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.</li><li>Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert.</li></ul><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
+        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.9</h3><ul><li>Kompakter Wechsel der Saisonphase direkt auf der Trainingsseite, synchron mit Setup.</li><li>Belastungshinweise aufklappbar, Deload-Empfehlung bleibt im Titel sichtbar.</li><li>Anleitung erklärt den manuellen Trainingswochen-Zähler und den direkten Wochensprung.</li></ul><h3>V6.8</h3><ul><li>Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.</li><li>Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.</li><li>Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert.</li></ul><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
 <h3>V6.6</h3><ul><li>Wärmeres Gold für Buttons, Fortschritt, Navigation und Übungsillustrationen.</li></ul>
 <h3>V6.5</h3><ul><li>Positionsunabhängige Football-Beschreibung und Link-Vorschau.</li></ul>
 <h3>V6.4</h3><ul><li>Update-Manager mit manueller Suche und Schutz laufender Trainings.</li><li>Android-Installationshinweise.</li></ul>
@@ -162,7 +165,7 @@
       </article>
 
       <article class="card settings-card">
-        <div><h2>Trainingsphase</h2><p>Wähle die Phase passend zu deinem Football-Training. Die Empfehlungen ändern sich, die vier Workouts bleiben verfügbar. Während eines laufenden Trainings ist der Wechsel gesperrt.</p></div>
+        <div><h2>Trainingsphase</h2><p>Wähle die Phase passend zu deinem Football-Training. Du kannst sie auch direkt auf der Trainingsseite umstellen. Die Empfehlungen ändern sich, die vier Workouts bleiben verfügbar. Während eines laufenden Trainings ist der Wechsel gesperrt.</p></div>
         <label for="seasonPhase">Aktuelle Saisonphase</label>
         <select id="seasonPhase"><option value="off">Off-Season · Kraftaufbau</option><option value="pre">Pre-Season · Spielvorbereitung</option><option value="in">In-Season · Krafterhalt</option></select>
         <details class="release-notes"><summary>Was bedeutet RPE?</summary><p>RPE beschreibt die gefühlte Anstrengung eines Kraftsatzes auf einer Skala bis 10. RPE 7 bedeutet ungefähr drei mögliche Wiederholungen in Reserve, RPE 8 zwei und RPE 9 eine. Bei explosiven Übungen zählt die Bewegungsqualität: stoppe, bevor die Geschwindigkeit oder Technik deutlich nachlässt.</p><p>Die Hinweise sind Orientierung, keine Pflicht. Passe Umfang und Intensität an Spieltage, Platztraining und Erholung an. Deload bleibt freiwillig.</p></details>

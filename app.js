@@ -139,7 +139,10 @@ function renderTraining({preserveReport = false} = {}) {
 
   const day = D[S.day];
   const guidance = seasonGuidance(S.phase, S.week, Boolean(S.deload?.[S.week]));
-  $('#hint').textContent = guidance.label + ' · ' + guidance.title + ' — ' + guidance.text;
+  $('#quickSeasonPhase').value = S.phase;
+  $('#phaseSummary').textContent = guidance.title;
+  $('#phaseSummary').classList.toggle('deload-recommended', guidance.recommend);
+  $('#hint').textContent = guidance.text;
   $('#hint').classList.toggle('deload-recommended', guidance.recommend);
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
@@ -680,14 +683,20 @@ function syncSettings() {
   $('#soundEnabled').checked = S.sound;
 }
 
-$('#seasonPhase').onchange = () => {
-  if (activeSelectionBlocked()) { $('#seasonPhase').value = S.phase; return; }
-  const phase = $('#seasonPhase').value;
-  if (!SEASON_PHASES.includes(phase)) return;
+function changeSeasonPhase(phase) {
+  if (activeSelectionBlocked() || !SEASON_PHASES.includes(phase)) {
+    $('#seasonPhase').value = S.phase;
+    $('#quickSeasonPhase').value = S.phase;
+    return;
+  }
   S.phase = phase;
+  $('#seasonPhase').value = phase;
+  $('#quickSeasonPhase').value = phase;
   saveState();
   renderTraining();
-};
+}
+$('#seasonPhase').onchange = () => changeSeasonPhase($('#seasonPhase').value);
+$('#quickSeasonPhase').onchange = () => changeSeasonPhase($('#quickSeasonPhase').value);
 $('#bodyMass').onchange = () => {
   const value = Number($('#bodyMass').value);
   if (value >= 30 && value <= 300) {

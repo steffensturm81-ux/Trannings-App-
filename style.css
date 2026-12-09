@@ -240,3 +240,13 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 /* V6.8: optional recovery recommendation */
 .hint.deload-recommended { color: var(--gold-soft); border-left: 3px solid var(--gold); padding-left: .75rem; }
+
+/* V6.9: compact season switch and expandable guidance */
+.phase-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: .45rem .7rem; margin: .65rem 0; }
+.phase-line select { font-size: .875rem; padding: .45rem; min-height: 44px; }
+.phase-line details { display: contents; }
+.phase-line summary { cursor: pointer; min-height: 44px; padding: .55rem .1rem; font-size: .875rem; overflow-wrap: anywhere; color: var(--muted); }
+.phase-line summary.deload-recommended { color: var(--gold-soft); font-weight: 750; }
+.phase-line .hint { grid-column: 1 / -1; margin: 0 0 .4rem; font-size: .875rem; }
+.phase-line details:not([open]) .hint { display: none; }
+.phase-line summary:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }

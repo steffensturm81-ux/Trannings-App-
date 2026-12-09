@@ -1,8 +1,8 @@
 {
-  "version": "6.8",
+  "version": "6.9",
   "changes": [
-    "Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.",
-    "Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.",
-    "Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert."
+    "Kompakter Wechsel der Saisonphase direkt auf der Trainingsseite, synchron mit Setup.",
+    "Belastungshinweise aufklappbar, Deload-Empfehlung bleibt im Titel sichtbar.",
+    "Anleitung erklärt den manuellen Trainingswochen-Zähler und den direkten Wochensprung."
   ]
 }
