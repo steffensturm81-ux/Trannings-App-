@@ -30,7 +30,7 @@
   <header class="topbar">
     <button class="brand" data-view="home" aria-label="GRIDIRON Startseite öffnen">
       <img src="gridiron-preview.jpg" width="46" height="46" alt="">
-      <span><strong>GRIDIRON</strong><small>Football Performance · V6.12</small></span>
+      <span><strong>GRIDIRON</strong><small>Football Performance · V6.13</small></span>
     </button>
     <span class="week-chip">Woche <b id="headerWeek">1</b></span>
   </header>
@@ -138,14 +138,35 @@
       <div id="historyContent"></div>
     </section>
 
+    <section id="cardio" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CONDITIONING CENTER</p><h1>Cardio &amp; Conditioning</h1></div></div>
+      <article class="card settings-card"><p id="cardioSeason"></p><p>Zusatztraining freiwillig. Mannschaftstraining zählt mit. Keine harten Intervalle bei Krankheit, Schmerzen oder unvollständiger Erholung. Bei Brustschmerz, Schwindel oder ungewöhnlicher Atemnot sofort abbrechen.</p>
+      <label for="cardioMode">Gerät / Umgebung</label><select id="cardioMode"></select>
+      <label for="cardioPlan">Trainingsziel</label><select id="cardioPlan"></select>
+      <div id="cardioGuide"></div>
+      <div class="cardio-clock" aria-live="off"><small id="cardioStage">Bereit</small><strong id="cardioClock">0:00</strong><small id="cardioElapsed"></small></div>
+      <div class="button-row"><button id="cardioStart" class="primary">Einheit starten</button><button id="cardioStop" hidden>Timer beenden</button><button id="cardioCancel" hidden>Abbrechen</button></div>
+      <p class="muted">Timer ist eine Orientierung. Bei gesperrtem Bildschirm können Ansagen ausbleiben. Auf dem Laufband Geschwindigkeit sicher am Gerät einstellen; keine maximalen Sprints.</p>
+      <form id="cardioForm" class="cardio-form">
+      <h2>Einheit dokumentieren</h2><label>Effektive Dauer (Min.)<input id="cardioMinutes" type="number" min="0.1" max="600" step="0.1" required></label>
+      <label>Distanz (km, optional)<input id="cardioDistance" type="number" min="0" max="500" step="0.01"></label>
+      <label>Ø Puls (optional)<input id="cardioPulse" type="number" min="30" max="250"></label>
+      <label>Anstrengung 0–10<select id="cardioRpe"><option value="">Bitte wählen</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+      <label>Notiz / Watt / Tempo / absolvierte Sprints<input id="cardioNote" maxlength="160" type="text"></label>
+      <label>Aktive kcal laut Gerät (optional)<input id="cardioKcal" type="number" min="0" max="5000"></label>
+      <button class="primary" type="submit">Cardio speichern</button><p id="cardioStatus" role="status"></p></form></article>
+      <article class="card settings-card"><h2>Cardio-Verlauf</h2><div id="cardioHistory"></div></article>
+      <details class="card quick-guide"><summary><strong>Trainingswissen &amp; Quellen</strong></summary><div class="guide-content"><p>RPE 2–3 locker, 4–6 kontrolliert (bei moderater Belastung sprechen, aber nicht singen), 7–8 hart, 9–10 nahezu maximal. Sprint-RPE ist nicht identisch mit Satz-RPE. Erst Dauer oder Wiederholungen steigern, danach Intensität. Bei neuer Belastung am unteren Umfang beginnen. Intensive Einheiten möglichst an separaten Tagen oder mit mehreren Stunden Abstand zum Krafttraining.</p><p>Die Vorlagen sind konservative Praxisbeispiele, keine individuell validierten Trainingsrezepte.</p><ul><li><a href="https://www.cdc.gov/physical-activity-basics/measuring/index.html">CDC – Intensität</a></li><li><a href="https://dxpprod.nsca.com/education/articles/nsca-coach/bioenergetic-demands-of-american-football/">NSCA – Football Conditioning</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/38041768/">Thurlow et al. – Repeated Sprint Training</a></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/34757594/">Schumann et al. – Kraft und Ausdauer</a></li><li><a href="https://www.concept2.com/training/plans/couch-to-consistency">Concept2 – Ergometer-Einstieg</a></li></ul></div></details>
+    </section>
+
     <section id="settings" hidden>
       <div class="section-heading"><div><p class="eyebrow">EINSTELLUNGEN</p><h1>Deine App</h1></div></div>
 
       <article class="card settings-card">
-        <div><h2>App-Version V6.12</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
+        <div><h2>App-Version V6.13</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
         <button id="checkUpdate">Nach Updates suchen</button>
         <p id="updateStatus" role="status">Update-Suche wird vorbereitet.</p>
-        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.12</h3><ul><li>Hinweise zu gezieltem Warm-up und separatem Cardio-Training ergänzt.</li></ul><h3>V6.11</h3><ul><li>Saison-Auswahl und Belastungsmenü auf der Trainingsseite optisch vereinheitlicht: gleiche Breite, Mindesthöhe, Rahmen, Schrift und goldene Pfeile.</li></ul><h3>V6.10</h3><ul><li>Alle aufklappbaren Menüs mit einheitlichen goldenen Richtungspfeilen und klarer Touchfläche.</li><li>Offene und geschlossene Bereiche besser erkennbar, ohne zusätzliche große Elemente auf der Trainingsseite.</li></ul><h3>V6.9</h3><ul><li>Kompakter Wechsel der Saisonphase direkt auf der Trainingsseite, synchron mit Setup.</li><li>Belastungshinweise aufklappbar, Deload-Empfehlung bleibt im Titel sichtbar.</li><li>Anleitung erklärt den manuellen Trainingswochen-Zähler und den direkten Wochensprung.</li></ul><h3>V6.8</h3><ul><li>Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.</li><li>Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.</li><li>Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert.</li></ul><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
+        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.13</h3><ul><li>Optionales Conditioning Center mit Trainingsvorlagen, Timer und eigenem Verlauf.</li></ul><h3>V6.12</h3><ul><li>Hinweise zu gezieltem Warm-up und separatem Cardio-Training ergänzt.</li></ul><h3>V6.11</h3><ul><li>Saison-Auswahl und Belastungsmenü auf der Trainingsseite optisch vereinheitlicht: gleiche Breite, Mindesthöhe, Rahmen, Schrift und goldene Pfeile.</li></ul><h3>V6.10</h3><ul><li>Alle aufklappbaren Menüs mit einheitlichen goldenen Richtungspfeilen und klarer Touchfläche.</li><li>Offene und geschlossene Bereiche besser erkennbar, ohne zusätzliche große Elemente auf der Trainingsseite.</li></ul><h3>V6.9</h3><ul><li>Kompakter Wechsel der Saisonphase direkt auf der Trainingsseite, synchron mit Setup.</li><li>Belastungshinweise aufklappbar, Deload-Empfehlung bleibt im Titel sichtbar.</li><li>Anleitung erklärt den manuellen Trainingswochen-Zähler und den direkten Wochensprung.</li></ul><h3>V6.8</h3><ul><li>Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.</li><li>Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.</li><li>Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert.</li></ul><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
 <h3>V6.6</h3><ul><li>Wärmeres Gold für Buttons, Fortschritt, Navigation und Übungsillustrationen.</li></ul>
 <h3>V6.5</h3><ul><li>Positionsunabhängige Football-Beschreibung und Link-Vorschau.</li></ul>
 <h3>V6.4</h3><ul><li>Update-Manager mit manueller Suche und Schutz laufender Trainings.</li><li>Android-Installationshinweise.</li></ul>
@@ -154,6 +175,7 @@
 <h3>V6.1</h3><ul><li>Deload-Funktion erklärt.</li></ul>
 <h3>V6.0</h3><ul><li>Stabilitätskorrekturen für Report, Tagesauswahl, Backups, Offline-Cache und mobile Darstellung.</li></ul></details>
       </article>
+      <article class="card settings-card"><h2>Zusatzmodule</h2><label class="switch-row"><span>Cardio &amp; Conditioning</span><input id="cardioEnabled" type="checkbox" role="switch"></label><p>Zeigt den Cardio-Reiter an. Deaktivieren löscht keine Daten.</p></article>
       <article class="card settings-card">
         <div><h2>Ton &amp; Ansagen</h2><p>Signalton und deutsche Sprachansagen für Training und Satzpausen.</p></div>
         <label class="switch-row"><span>Ton aktiv</span><input id="soundEnabled" type="checkbox" role="switch" checked></label>
@@ -195,6 +217,7 @@
   <nav class="bottom-nav" aria-label="Hauptnavigation">
     <button data-view="home" class="active"><span aria-hidden="true">⌂</span>Start</button>
     <button data-view="train"><span aria-hidden="true">◆</span>Training</button>
+    <button data-view="cardio" id="cardioNav" hidden><span aria-hidden="true">♥</span>Cardio</button>
     <button data-view="history"><span aria-hidden="true">▥</span>Verlauf</button>
     <button data-view="settings"><span aria-hidden="true">⚙</span>Setup</button>
   </nav>

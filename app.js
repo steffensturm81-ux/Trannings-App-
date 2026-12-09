@@ -25,7 +25,7 @@ function seasonGuidance(phase, week, deload) {
   const texts = ['RPE 7 · 3 Wiederholungen Reserve. 3–4 Einheiten pro Woche als Orientierung.', 'RPE 8 · 2 Wiederholungen Reserve. Nur bei sauberer Technik steigern.', 'RPE 8–9 · 1–2 Wiederholungen Reserve. Keine erzwungenen Wiederholungen.', 'RPE 5–6 · 4–5 Wiederholungen Reserve. Deload für diese Woche empfohlen; freiwillig aktivieren.'];
   return {label, title: titles[blockWeek], text: texts[blockWeek], recommend: blockWeek === 3};
 }
-const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], sound: true});
+const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], cardioEnabled: false, cardioSessions: [], sound: true});
 let S = defaultState();
 
 function validState(value) {
@@ -42,6 +42,10 @@ function loadState(value) {
   S.dur = S.dur || {};
   S.sessions = Array.isArray(S.sessions) ? S.sessions : [];
   S.sound = S.sound !== false;
+  S.cardioEnabled = S.cardioEnabled === true;
+  S.cardioSessions = Array.isArray(S.cardioSessions) ? S.cardioSessions.filter(x => x && typeof x === 'object') : [];
+  if (!S.cardioRunning || !Number.isFinite(S.cardioRunning.start) || S.cardioRunning.start <= 0 || S.cardioRunning.start > Date.now() || !Array.isArray(S.cardioRunning.stages) || !S.cardioRunning.stages.length || S.cardioRunning.stages.some(x => !x || typeof x.label !== 'string' || !Number.isFinite(x.sec) || x.sec <= 0)) delete S.cardioRunning;
+  if (S.cardioRunning) S.cardioEnabled = true;
   if (S.t && !S.running) S.running = {key: S.week + '|' + S.day, start: S.t};
   delete S.t;
   if (S.running) {
@@ -282,7 +286,8 @@ function renderStats() {
 }
 
 function setView(nextView) {
-  const views = ['home', 'train', 'history', 'settings'];
+  const views = ['home', 'train', 'history', 'settings', ...(S.cardioEnabled ? ['cardio'] : [])];
+  if (!S.cardioEnabled) $('#cardio').hidden = true;
   const previousView = view;
   view = views.includes(nextView) ? nextView : 'home';
   if (previousView !== view) hideReport();
@@ -295,6 +300,7 @@ function setView(nextView) {
   });
   $('#restDock').hidden = view !== 'train' || !restEnd;
   if (view === 'history') renderStats();
+  if (view === 'cardio') renderCardio();
   updateHome();
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
@@ -409,6 +415,7 @@ function updateTimers() {
 }
 
 function activeSelectionBlocked() {
+  if (S.cardioRunning) { alert('Bitte zuerst Cardio beenden.'); return true; }
   if (!S.running) return false;
   alert('Beende zuerst das laufende Training, bevor du Woche oder Trainingstag wechselst.');
   return true;
@@ -487,6 +494,7 @@ document.addEventListener('input', event => {
 });
 
 $('#session').onclick = () => {
+  if (S.cardioRunning) { alert('Bitte zuerst Cardio beenden.'); return; }
   unlockAudio();
   if (S.running) {
     const running = S.running;
@@ -550,7 +558,7 @@ $('#file').onchange = async event => {
   try {
     const value = JSON.parse(await file.text());
     if (!validState(value)) throw new Error('Ungültiges Backup');
-    if (S.running) throw new Error('Training läuft');
+    if (S.running || S.cardioRunning) throw new Error('Training läuft');
     if (confirm('Lokale Daten durch dieses Backup ersetzen?')) {
       loadState(value);
       warmupOpen.clear();
@@ -681,6 +689,7 @@ function syncSettings() {
   $('#seasonPhase').value = S.phase;
   $('#bodyMass').value = S.mass || 102;
   $('#soundEnabled').checked = S.sound;
+  syncCardio();
 }
 
 function changeSeasonPhase(phase) {
@@ -753,6 +762,110 @@ window.addEventListener('storage', event => {
   }
 });
 
+
+const cardioModes = {
+  run: ['Outdoor-Laufen',25,120,120,6,'Flache, sichere Strecke; lockeres Einlaufen, kurze Schritte. Gehen als Pause möglich.'],
+  treadmill: ['Laufband',25,60,120,6,'Sicherheitsclip nutzen, Tempo schrittweise ändern; keine maximalen Sprints.'],
+  row: ['Rudergerät',20,120,90,6,'Beine–Rumpf–Arme, Rückweg umgekehrt. Locker etwa 18–24 Schläge/min, Technik vor Tempo.'],
+  bike: ['Fahrrad / Ergometer',30,120,120,6,'Sattel einstellen, gleichmäßig treten, Widerstand passend zur Technik.'],
+  air: ['AirBike',15,20,100,6,'Kontrolliert beschleunigen, in der Pause sehr locker treten.'],
+  step: ['Stepper',20,60,120,6,'Aufrecht bleiben, nicht auf den Griffen abstützen.'],
+  cross: ['Crosstrainer',25,120,120,6,'Gleichmäßiger Bewegungsablauf, Widerstand kontrolliert erhöhen.'],
+  field: ['Football / Sprints',0,0,0,0,'Nur auf sicherem, ebenem Platz mit geeigneten Schuhen. Nach dynamischem Warm-up progressive Beschleunigungen; bei Technik- oder Tempoverlust stoppen.']
+};
+const cardioPlanLabels = {easy:'Grundlagenausdauer',recovery:'Regeneration',interval:'Intervalle',speed:'Beschleunigung / Speed',repeat:'Repeated Sprints'};
+function cardioTemplate(mode, plan) {
+  const m = cardioModes[mode] || cardioModes.run;
+  const stages = [];
+  const add = (label,sec) => stages.push({label,sec});
+  if (mode === 'field') {
+    add('Dynamisches Warm-up + progressive Steigerungen',900);
+    const count = plan === 'speed' ? 5 : 6;
+    for(let i=1;i<=count;i++) {
+      add((plan === 'speed' ? 'Beschleunigung 10–20 m' : 'Sprint 15–20 m')+' · '+i+'/'+count+' (nach Distanz stoppen)',6);
+      if(i<count) add('Gehen / Erholung',plan === 'speed' ? 120 : 45);
+    }
+    add('Ausgehen / Cool-down',300);
+  } else {
+    add('Locker aufwärmen',300);
+    if(plan === 'interval') {
+      for(let i=1;i<=m[4];i++){add('Belastung '+i+'/'+m[4]+' · RPE 7–8',m[2]);add('Locker erholen · RPE 2–3',m[3]);}
+    } else add(plan === 'recovery' ? 'Sehr locker · RPE 2–3' : 'Gleichmäßig · RPE 4–6', (plan === 'recovery' ? 10 : m[1])*60);
+    add('Cool-down',300);
+  }
+  return stages;
+}
+function cardioOptions() {
+  const mode = $('#cardioMode').value;
+  const previous = $('#cardioPlan').value;
+  const options = mode === 'field' ? ['speed','repeat'] : ['easy','recovery','interval'];
+  $('#cardioPlan').innerHTML = options.map(k=>'<option value="'+k+'">'+cardioPlanLabels[k]+'</option>').join('');
+  if(options.includes(previous)) $('#cardioPlan').value=previous;
+}
+function cardioGuide() {
+  const mode=$('#cardioMode').value, plan=$('#cardioPlan').value;
+  const stages=cardioTemplate(mode,plan);
+  const detail=mode==='field' ? (plan==='speed'?'5 × 10–20 m, 2 Min. Pause; schnell, technisch sauber, nicht erschöpft.':'6 × 15–20 m, 45 Sek. Pause; zunächst submaximal, nur bei ausreichender Vorbereitung schneller.') : (plan==='interval'?cardioModes[mode][4]+' × '+formatTime(cardioModes[mode][2])+' Belastung / '+formatTime(cardioModes[mode][3])+' locker. Als Einstieg 3–4 Wiederholungen.':(plan==='easy'?cardioModes[mode][1]+' Min. gleichmäßig, RPE 4–6.':'10 Min. sehr locker, RPE 2–3.'));
+  $('#cardioGuide').innerHTML='<p><strong>'+escapeHtml(detail)+'</strong></p><p>'+escapeHtml(cardioModes[mode][5])+'</p><p>Warm-up '+(mode==='field'?'15':'5')+' Min. · Cool-down 5 Min. · Gesamt ca. '+Math.round(stages.reduce((s,x)=>s+x.sec,0)/60)+' Min.</p>';
+}
+function syncCardio() {
+  $('#cardioEnabled').checked=S.cardioEnabled;
+  $('#cardioNav').hidden=!S.cardioEnabled;
+  if(!S.cardioEnabled && view==='cardio') setView('home');
+  if(S.cardioEnabled && view==='cardio') renderCardio();
+}
+function renderCardio() {
+  const running=S.cardioRunning;
+  $('#cardioSeason').textContent = S.deload?.[S.week] ? 'Deload: nur lockere Einheiten oder Pause.' : S.phase==='in' ? 'In-Season: Frische vor dem Spiel; zusätzliches intensives Training nur bei ausreichender Erholung.' : S.phase==='pre' ? 'Pre-Season: Platztraining berücksichtigen, harte Einheiten gezielt dosieren.' : 'Off-Season: Grundlagen aufbauen, danach Intervalle und Sprints dosiert ergänzen.';
+  if(running && cardioModes[running.mode]) {$('#cardioMode').value=running.mode;cardioOptions();$('#cardioPlan').value=running.plan;}
+  $('#cardioMode').disabled=$('#cardioPlan').disabled=Boolean(running);
+  $('#cardioStart').hidden=Boolean(running);
+  $('#cardioStop').hidden=$('#cardioCancel').hidden=!running;
+  $('#cardioForm').querySelector('button').disabled=Boolean(running);
+  cardioGuide();
+  const entries=S.cardioSessions.slice().reverse();
+  $('#cardioHistory').innerHTML=entries.length?entries.map(e=>'<article class="cardio-entry"><strong>'+escapeHtml(cardioModes[e.mode]?.[0] || e.mode)+' · '+escapeHtml(cardioPlanLabels[e.plan]||e.plan)+'</strong><p>'+escapeHtml(new Date(e.end).toLocaleDateString('de-DE'))+' · '+escapeHtml(e.minutes)+' Min.'+(e.distance!=null?' · '+escapeHtml(e.distance)+' km':'')+(e.pulse!=null?' · Ø '+escapeHtml(e.pulse)+' bpm':'')+(e.rpe!=null?' · RPE '+escapeHtml(e.rpe):'')+'</p><p>'+escapeHtml(e.note||'')+'</p>'+(e.kcal!=null?'<p>'+escapeHtml(e.kcal)+' aktive kcal (Geräteangabe)</p>':'')+'</article>').join(''):'<p>Noch keine Cardio-Einheiten gespeichert.</p>';
+  tickCardio();
+}
+function tickCardio() {
+  const r=S.cardioRunning;
+  if(!r)return;
+  const elapsed=Math.max(0,Math.floor((Date.now()-r.start)/1000));
+  let remaining=elapsed, stage=null;
+  for(const item of r.stages){if(remaining<item.sec){stage=item;break;}remaining-=item.sec;}
+  $('#cardioStage').textContent=stage?stage.label:'Vorlage beendet · Einheit speichern';
+  $('#cardioClock').textContent=formatTime(stage?stage.sec-remaining:0);
+  $('#cardioElapsed').textContent='Gesamt '+formatTime(elapsed);
+}
+$('#cardioMode').innerHTML=Object.entries(cardioModes).map(([k,m])=>'<option value="'+k+'">'+m[0]+'</option>').join('');
+cardioOptions();
+$('#cardioMode').onchange=()=>{cardioOptions();cardioGuide();};
+$('#cardioPlan').onchange=cardioGuide;
+$('#cardioEnabled').onchange=()=>{if(S.cardioRunning){$('#cardioEnabled').checked=true;alert('Bitte zuerst Cardio beenden.');return;}S.cardioEnabled=$('#cardioEnabled').checked;saveState();syncCardio();};
+$('#cardioStart').onclick=()=>{
+  if(S.running || S.cardioRunning || restEnd>Date.now()){alert('Bitte zuerst die laufende Einheit oder Satzpause beenden.');return;}
+  const mode=$('#cardioMode').value,plan=$('#cardioPlan').value;
+  S.cardioRunning={mode,plan,start:Date.now(),stages:cardioTemplate(mode,plan)};
+  saveState();renderCardio();
+};
+$('#cardioStop').onclick=()=>{
+  const r=S.cardioRunning;if(!r)return;
+  $('#cardioMinutes').value=Math.max(.1,Math.round((Date.now()-r.start)/6000)/10);
+  delete S.cardioRunning;saveState();renderCardio();
+  $('#cardioStage').textContent='Timer beendet · Werte prüfen und speichern';
+};
+$('#cardioCancel').onclick=()=>{if(!confirm('Cardio-Timer ohne Speicherung abbrechen?'))return;delete S.cardioRunning;saveState();renderCardio();$('#cardioStage').textContent='Bereit';$('#cardioClock').textContent='0:00';$('#cardioElapsed').textContent='';};
+$('#cardioForm').onsubmit=event=>{
+  event.preventDefault();if(S.cardioRunning||S.running){alert('Bitte laufendes Training zuerst beenden.');return;}
+  const read=id=>$(id).value===''?null:Number($(id).value);
+  const minutes=read('#cardioMinutes');if(!Number.isFinite(minutes)||minutes<=0)return;
+  const entry={mode:$('#cardioMode').value,plan:$('#cardioPlan').value,end:Date.now(),minutes,distance:read('#cardioDistance'),pulse:read('#cardioPulse'),rpe:read('#cardioRpe'),note:$('#cardioNote').value,kcal:read('#cardioKcal')};
+  S.cardioSessions.push(entry);saveState();$('#cardioForm').reset();renderCardio();$('#cardioStatus').textContent='Cardio gespeichert.';
+  $('#cardioStage').textContent='Bereit';$('#cardioClock').textContent='0:00';$('#cardioElapsed').textContent='';
+};
+setInterval(tickCardio,250);
+
+
 syncSettings();
 renderMaxes();
 renderTraining();
@@ -787,7 +900,7 @@ function initUpdates() {
       $('#upcomingNotes').hidden = !list.children.length;
     } catch { /* Offline updates remain usable without release notes. */ }
   }
-  const safe = () => !S.running && restEnd <= Date.now();
+  const safe = () => !S.running && !S.cardioRunning && restEnd <= Date.now();
   function refresh() {
     const waiting = registration?.waiting;
     if (waiting && waiting !== notesWorker) void loadUpcomingNotes(waiting);

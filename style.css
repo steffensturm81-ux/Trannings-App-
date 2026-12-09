@@ -281,3 +281,9 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .phase-line summary { padding: .5rem .65rem; overflow-wrap: normal; }
 .phase-line summary::after { margin-inline-end: 1px; }
 @media (max-width: 360px) { .phase-line select, .phase-line summary { font-size: .8rem; } .phase-line summary { padding-inline: .4rem; gap: .3rem; } }
+
+/* V6.13: optional conditioning center */
+.bottom-nav button[hidden] { display:none !important; }
+.cardio-clock { display:grid; text-align:center; gap:.3rem; padding:1rem; border:1px solid var(--line); border-radius:12px; }
+.cardio-clock strong { font-size:2.5rem; color:var(--gold-soft); font-variant-numeric:tabular-nums; }
+.cardio-form { display:grid; gap:.75rem; } .cardio-form label { display:grid; gap:.3rem; } .cardio-form input,.cardio-form select { width:100%; min-width:0; } .cardio-entry { border-top:1px solid var(--line); padding:.75rem 0; } #cardio [hidden] { display:none !important; }

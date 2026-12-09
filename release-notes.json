@@ -1,7 +1,8 @@
 {
-  "version": "6.12",
+  "version": "6.13",
   "changes": [
-    "Hinweis zum muskelgruppenspezifischen Warm-up direkt im Warm-up-Menü.",
-    "Aufklappbarer Hinweis zu separatem Cardio und Conditioning sowie Ergänzung der Startanleitung."
+    "Optionaler Cardio-Reiter unter Setup → Zusatzmodule.",
+    "Acht Trainingsarten mit Grundlagen-, Regenerations-, Intervall- und Sprintvorlagen, Timer und separatem Verlauf.",
+    "Cardio-Daten im bestehenden Backup; Krafttrainingsplan unverändert."
   ]
 }
