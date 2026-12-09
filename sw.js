@@ -1,4 +1,4 @@
-const CACHE = 'gridiron-v6-4-update-manager';
+const CACHE = 'gridiron-v6-5-football-performance';
 const ASSETS = ['./', './index.html', './style.css', './data.js', './app.js', './app.webmanifest', './gridiron-preview.jpg'];
 const SHELL = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
