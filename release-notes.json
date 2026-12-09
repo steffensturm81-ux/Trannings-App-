@@ -1,6 +1,7 @@
 {
-  "version": "6.18",
+  "version": "6.19",
   "changes": [
-    "Sportliche Einstellungen im Athlete Setup gebündelt."
+    "Cardio-Entwürfe werden automatisch gesichert; Timer mit Ansagen.",
+    "Trainingsberichte, Eingaben und Datensicherheit verbessert."
   ]
 }

@@ -3,3 +3,12 @@
 For every release, update the version in index.html (header and Setup), add the newest entry to the collapsible version history, update release-notes.json with the latest version and changes, and use a new CACHE name in sw.js. Keep the storage key rb-plan-v1 and exercise IDs stable. Verify deployment and test the update on iPhone/Android. The online release notes show the currently published release, which may be newer than a waiting worker.
 
 Keep training features visible independently of release notices. Put new optional modules in Setup → Zusatzmodule and provide a persistent discovery entry on Home where appropriate. Categorize release history into Training & Funktionen or Technik, Design & Datenschutz; keep technical/legal user-facing notes concise.
+
+## V6.19 – Stability & Data Protection
+- BUG-001: persistent Cardio draft; save date and inputs across reloads.
+- BUG-002/003: validate backup shape, protect unreadable local data, escape imported report values, transactional storage replacement.
+- BUG-004/009: consistent repetition-based volume; bounded strength input values.
+- BUG-005: explicit day reset includes reports and durations.
+- BUG-006/007: Cardio wake lock and stage announcements (foreground; browser limits apply).
+- BUG-008/010: no calorie estimate without logged strength sets and individual mass; historical mass retained.
+- Storage key and data.js unchanged. Device and offline deployment tests remain necessary.

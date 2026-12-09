@@ -314,3 +314,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .setup-content { display:grid; gap:.65rem; padding:.65rem 0 .35rem; min-width:0; }
 .setup-content > p,.setup-content > div > p { margin:0; }
 .athlete-setup { border-color:var(--gold); }
+
+/* V6.19: invalid strength inputs */
+input[aria-invalid="true"] { outline: 2px solid #ef6464; outline-offset: 1px; }

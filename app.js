@@ -7,6 +7,20 @@ const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character =>
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
 const numberValue = value => Number(String(value ?? '').replace(',', '.'));
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const numericText = (value, max = 100000) => {
+  const text = String(value ?? '').trim();
+  return /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text) && Number.isFinite(numberValue(text)) && numberValue(text) >= 0 && numberValue(text) <= max;
+};
+const safeNumber = (value, max = 100000) => numericText(value, max) ? numberValue(value) : 0;
+const massValue = value => numericText(value, 300) && numberValue(value) >= 30 ? numberValue(value) : null;
+const isRepExercise = exercise => !/Sek|sec|\bm\b/i.test(exercise[2]);
+const trainingKey = key => /^\d{1,5}\|[0-3]$/.test(key);
+const logKey = key => /^\d{1,5}\|[0-3]\|(?:w\d+|(?:v2-)?\d+\|\d+)$/.test(key);
+const finiteNonnegative = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
+const optional = (value, check) => value === undefined || value === null || check(value);
+const validCardioChoice = (mode, plan) => ['run','treadmill','row','bike','air','step','cross','field'].includes(mode) && (mode === 'field' ? ['speed','repeat'] : ['easy','recovery','interval']).includes(plan);
+const CARDIO_FIELDS = ['cardioMinutes','cardioDistance','cardioPulse','cardioRpe','cardioNote','cardioKcal'];
 const roundToPlate = value => Math.round(value / 2.5) * 2.5;
 const formatTime = seconds => {
   const value = Math.max(0, Math.floor(seconds));
@@ -27,9 +41,26 @@ function seasonGuidance(phase, week, deload) {
 }
 const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], cardioEnabled: false, cardioSessions: [], sound: true});
 let S = defaultState();
+let storageReadFailed = false;
 
 function validState(value) {
-  return value && typeof value === 'object' && value.log && typeof value.log === 'object' && !Array.isArray(value.log);
+  if (!isRecord(value) || !isRecord(value.log)) return false;
+  const scalar = x => typeof x === 'string' || finiteNonnegative(x);
+  const fieldsAre = (obj, keys, check) => keys.every(key => optional(obj[key], check));
+  const mapOf = (obj, keyCheck, valCheck) => isRecord(obj) && Object.entries(obj).every(([key, val]) => keyCheck(key) && valCheck(val));
+  if (!mapOf(value.log, logKey, x => isRecord(x) && fieldsAre(x, ['w','r'], scalar) && optional(x.d, v => typeof v === 'boolean' || v === 0 || v === 1) && optional(x.completedAt, finiteNonnegative))) return false;
+  if (!optional(value.mx, x => mapOf(x, k => ['bp','pp'].includes(k), scalar))) return false;
+  if (!optional(value.dur, x => mapOf(x, trainingKey, finiteNonnegative))) return false;
+  if (!optional(value.deload, x => mapOf(x, k => /^\d{1,5}$/.test(k), v => typeof v === 'boolean'))) return false;
+  if (!optional(value.mass, x => massValue(x) !== null)) return false;
+  if (!optional(value.sessions, x => Array.isArray(x) && x.every(e => isRecord(e) && typeof e.key === 'string' && trainingKey(e.key) && finiteNonnegative(e.end) && finiteNonnegative(e.seconds) && optional(e.start, finiteNonnegative) && optional(e.report, r => isRecord(r) && fieldsAre(r, ['sets','reps','volume','met','recommendedMet','density','performanceScore','kcal'], finiteNonnegative) && optional(r.mass, m => massValue(m) !== null))))) return false;
+  if (!optional(value.cardioSessions, x => Array.isArray(x) && x.every(e => isRecord(e) && validCardioChoice(e.mode,e.plan) && finiteNonnegative(e.end) && finiteNonnegative(e.minutes) && e.minutes > 0 && fieldsAre(e,['distance','pulse','rpe','kcal'],finiteNonnegative) && optional(e.note, n => typeof n === 'string')))) return false;
+  if (!optional(value.cardioDraft, d => isRecord(d) && validCardioChoice(d.mode,d.plan) && isRecord(d.fields) && CARDIO_FIELDS.every(k => optional(d.fields[k], x => typeof x === 'string')) && optional(d.end,finiteNonnegative))) return false;
+  if (!optional(value.cardioRunning, r => isRecord(r) && validCardioChoice(r.mode,r.plan) && finiteNonnegative(r.start) && Array.isArray(r.stages) && r.stages.length > 0 && r.stages.every(x => isRecord(x) && typeof x.label === 'string' && Number.isFinite(x.sec) && x.sec > 0))) return false;
+  if (!optional(value.running, r => isRecord(r) && typeof r.key === 'string' && trainingKey(r.key) && finiteNonnegative(r.start) && optional(r.before, b => Array.isArray(b) && b.every(k => typeof k === 'string' && logKey(k))))) return false;
+  if (!optional(value.rest, r => isRecord(r) && finiteNonnegative(r.end) && finiteNonnegative(r.seconds))) return false;
+  if (!optional(value.t, finiteNonnegative)) return false;
+  return true;
 }
 
 function loadState(value) {
@@ -62,20 +93,25 @@ try {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) loadState(JSON.parse(saved));
 } catch {
-  alert('Alte Daten konnten nicht geladen werden.');
+  storageReadFailed = true;
+  alert('Alte Daten konnten nicht geladen werden. Sie bleiben unverändert. Bitte zuerst Backup exportieren oder ein gültiges Backup importieren.');
 }
 
 function saveState() {
+  let saved = false;
   try {
+    if (storageReadFailed) throw new Error('Altdaten geschützt');
     localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+    saved = true;
     if ($('#storageStatus')) $('#storageStatus').textContent = 'Lokal gespeichert.';
   } catch {
-    if ($('#storageStatus')) $('#storageStatus').textContent = 'Speichern fehlgeschlagen. Bitte Backup exportieren.';
+    if ($('#storageStatus')) $('#storageStatus').textContent = storageReadFailed ? 'Altdaten geschützt. Bitte Backup exportieren oder gültiges Backup importieren.' : 'Speichern fehlgeschlagen. Bitte Backup exportieren.';
   }
   updateHome();
+  return saved;
 }
 
-const readLog = key => S.log[key] || {};
+const readLog = key => Object.hasOwn(S.log,key) ? S.log[key] : {};
 const currentPrefix = () => S.week + '|' + S.day;
 const exerciseKey = (week, day, exercise, set) => `${week}|${day}|${D[day].e[exercise][6] ? 'v2-' : ''}${exercise}|${set}`;
 
@@ -91,10 +127,10 @@ let wakeLockPending = false;
 function targetWeight(exercise, exerciseIndex, setIndex) {
   for (let week = S.week - 1; week >= 1; week--) {
     const previous = readLog(exerciseKey(week, S.day, exerciseIndex, setIndex));
-    const weight = numberValue(previous.w);
+    const weight = safeNumber(previous.w, 2000);
     if (weight > 0 && previous.d) return S.deload?.[S.week] ? Math.round(weight * .8 * 2) / 2 : weight;
   }
-  const max = numberValue(S.mx[exercise[4]]);
+  const max = safeNumber(S.mx[exercise[4]], 2000);
   return exercise[4] && max > 0 ? roundToPlate(max * (S.deload?.[S.week] ? .6 : .725)) : '';
 }
 
@@ -218,7 +254,7 @@ function updateProgress() {
 
 function expectedDayProgress() {
   const day = D[S.day];
-  const warmupKeys = Array.from({length: 5}, (_, index) => currentPrefix() + '|w' + index);
+  const warmupKeys = Array.from({length: (S.day === 0 || S.day === 3 ? lower : upper).length}, (_, index) => currentPrefix() + '|w' + index);
   const setKeys = day.e.flatMap((exercise, exerciseIndex) => {
     const count = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
     return Array.from({length: count}, (_, setIndex) => exerciseKey(S.week, S.day, exerciseIndex, setIndex));
@@ -230,10 +266,11 @@ function expectedDayProgress() {
 function weekVolume() {
   let volume = 0;
   D.forEach((day, dayIndex) => day.e.forEach((exercise, exerciseIndex) => {
+    if (!isRepExercise(exercise)) return;
     for (let setIndex = 0; setIndex < exercise[1]; setIndex++) {
       const value = readLog(exerciseKey(S.week, dayIndex, exerciseIndex, setIndex));
-      const weight = numberValue(value.w);
-      const reps = numberValue(value.r);
+      const weight = safeNumber(value.w, 2000);
+      const reps = safeNumber(value.r, 500);
       if (value.d && weight > 0 && reps > 0) volume += weight * reps;
     }
   }));
@@ -262,7 +299,7 @@ function renderStats() {
     const weeks = [...new Set(Object.keys(S.log).map(key => Number(key.split('|')[0])).filter(week => week > 0))].sort((a, b) => a - b);
     const values = weeks.map(week => Math.max(0, ...Array.from({length: exercise[1]}, (_, setIndex) => {
       const value = readLog(exerciseKey(week, dayIndex, exerciseIndex, setIndex));
-      return value.d ? numberValue(value.w) || 0 : 0;
+      return value.d ? safeNumber(value.w, 2000) : 0;
     })));
     const max = Math.max(...values);
     if (!Number.isFinite(max) || !max) return;
@@ -272,7 +309,7 @@ function renderStats() {
   if (!S.sessions.length) html += '<p class="muted">Noch keine beendeten Sessions.</p>';
   S.sessions.slice().reverse().forEach(session => {
     const [week, day] = String(session.key).split('|');
-    html += `<div class="panel card"><b>Woche ${escapeHtml(week)} · ${escapeHtml(D[day]?.n || 'Training')}</b><br><small>${escapeHtml(new Date(session.end).toLocaleString('de-DE'))} · ${formatTime(session.seconds)}</small>${session.report ? `<div><button data-report="${session.end}">YAZIO-Bericht anzeigen</button></div>` : ''}</div>`;
+    html += `<div class="panel card"><b>Woche ${escapeHtml(week)} · ${escapeHtml(D[day]?.n || 'Training')}</b><br><small>${escapeHtml(new Date(session.end).toLocaleString('de-DE'))} · ${formatTime(session.seconds)}</small>${session.report ? `<div><button data-report="${escapeHtml(session.end)}">YAZIO-Bericht anzeigen</button></div>` : ''}</div>`;
   });
   const oldDurations = Object.entries(S.dur).filter(([key]) => !S.sessions.some(session => session.key === key));
   if (oldDurations.length) {
@@ -349,12 +386,12 @@ function announce(message, options = {}) {
 }
 
 async function keepAwake() {
-  const active = Boolean(S.running || restEnd > Date.now());
+  const active = Boolean(S.running || S.cardioRunning || restEnd > Date.now());
   if (!active || wakeLockPending || wakeLock && !wakeLock.released || document.hidden || !navigator.wakeLock) return;
   wakeLockPending = true;
   try {
     const acquired = await navigator.wakeLock.request('screen');
-    if (S.running || restEnd > Date.now()) wakeLock = acquired;
+    if (S.running || S.cardioRunning || restEnd > Date.now()) wakeLock = acquired;
     else await acquired.release();
   } catch {
     wakeLock = null;
@@ -364,12 +401,13 @@ async function keepAwake() {
 }
 
 function releaseWakeLockIfIdle() {
-  if (S.running || restEnd > Date.now()) return;
+  if (S.running || S.cardioRunning || restEnd > Date.now()) return;
   if (wakeLock) void wakeLock.release().catch(() => {});
   wakeLock = null;
 }
 
 function startRest(seconds) {
+  if (S.cardioRunning) { alert('Bitte zuerst Cardio beenden.'); return; }
   unlockAudio();
   restSeconds = seconds;
   restEnd = Date.now() + seconds * 1000;
@@ -473,14 +511,33 @@ document.addEventListener('click', event => {
   }
 });
 
+function inputLimit(target) {
+  if (target.dataset.m || target.dataset.f === 'w') return 2000;
+  const match = /\|(?:v2-)?(\d+)\|\d+$/.exec(target.dataset.k || '');
+  const exercise = match && D[S.day].e[Number(match[1])];
+  if (!exercise) return 500;
+  return isRepExercise(exercise) ? 500 : /Sek|sec/i.test(exercise[2]) ? 3600 : 10000;
+}
+function validateTrainingInput(target) {
+  const ok = target.value.trim() === '' || numericText(target.value, inputLimit(target));
+  target.setCustomValidity(ok ? '' : 'Bitte eine gültige Zahl zwischen 0 und ' + inputLimit(target) + ' eingeben.');
+  target.setAttribute('aria-invalid', String(!ok));
+  return ok;
+}
 document.addEventListener('input', event => {
   const target = event.target;
   if (target.dataset.m) {
+    if (!validateTrainingInput(target)) return;
     S.mx[target.dataset.m] = target.value;
     saveState();
     return;
   }
   if (!target.dataset.k) return;
+  if (target.type !== 'checkbox' && !validateTrainingInput(target)) return;
+  if (target.type === 'checkbox' && target.checked && target.dataset.rest) {
+    const invalid = [...target.closest('.set').querySelectorAll('input:not([type="checkbox"])')].find(input => !validateTrainingInput(input));
+    if (invalid) { target.checked = false; invalid.reportValidity(); return; }
+  }
   const value = S.log[target.dataset.k] || (S.log[target.dataset.k] = {});
   if (target.dataset.f === 'd') {
     if (target.checked) value.completedAt = Date.now();
@@ -492,6 +549,10 @@ document.addEventListener('input', event => {
   if (target.checked && target.closest('#warmupMenu')) updateWarmupProgress(true);
   if (target.checked && target.dataset.rest) startRest(Number(target.dataset.rest));
 });
+document.addEventListener('change', event => {
+  const target = event.target;
+  if (target.dataset && (target.dataset.m || target.dataset.k && target.type !== 'checkbox') && !validateTrainingInput(target)) target.reportValidity();
+});
 
 $('#session').onclick = () => {
   if (S.cardioRunning) { alert('Bitte zuerst Cardio beenden.'); return; }
@@ -500,8 +561,10 @@ $('#session').onclick = () => {
     const running = S.running;
     const end = Date.now();
     const seconds = Math.max(1, Math.round((end - running.start) / 1000));
+    const report = measurePerformance(running, seconds);
+    if (!report.sets && !confirm('Keine absolvierten Kraftsätze erfasst. Training trotzdem ohne Kalorienschätzung speichern?')) return;
     S.dur[running.key] = seconds;
-    const entry = {key: running.key, start: running.start, end, seconds, report: measurePerformance(running, seconds)};
+    const entry = {key: running.key, start: running.start, end, seconds, report};
     S.sessions.push(entry);
     delete S.running;
     restEnd = 0;
@@ -524,12 +587,16 @@ $('#restStart').onclick = () => startRest(restSeconds);
 $('#quickRest').onclick = () => startRest(90);
 $('#restStop').onclick = stopRest;
 $('#reset').onclick = () => {
-  if (S.running) {
+  if (S.running || S.cardioRunning) {
     alert('Beende zuerst das laufende Training.');
     return;
   }
-  if (!confirm('Alle Einträge dieses Trainingstags löschen?')) return;
-  Object.keys(S.log).filter(key => key.startsWith(currentPrefix() + '|')).forEach(key => delete S.log[key]);
+  if (!confirm('Alle Übungseinträge, Zeitmessungen und gespeicherten Berichte dieses Trainingstags endgültig löschen? Exportiere vorher ein Backup.')) return;
+  const key = currentPrefix();
+  Object.keys(S.log).filter(k => k.startsWith(key + '|')).forEach(k => delete S.log[k]);
+  delete S.dur[key];
+  S.sessions = S.sessions.filter(entry => entry.key !== key);
+  stopRest();
   warmupOpen.delete(currentPrefix());
   saveState();
   renderTraining();
@@ -541,7 +608,8 @@ function renderMaxes() {
 
 $('#export').onclick = () => {
   const link = document.createElement('a');
-  const url = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'}));
+  const backup = storageReadFailed ? localStorage.getItem(STORAGE_KEY) : JSON.stringify(S, null, 2);
+  const url = URL.createObjectURL(new Blob([backup ?? ''], {type: 'application/json'}));
   link.href = url;
   link.download = 'gridiron-training-backup.json';
   link.click();
@@ -560,7 +628,12 @@ $('#file').onchange = async event => {
     if (!validState(value)) throw new Error('Ungültiges Backup');
     if (S.running || S.cardioRunning) throw new Error('Training läuft');
     if (confirm('Lokale Daten durch dieses Backup ersetzen?')) {
-      loadState(value);
+      const previous = S;
+      try {
+        loadState(value);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+      } catch (error) { S = previous; throw error; }
+      storageReadFailed = false;
       warmupOpen.clear();
       syncRestFromState();
       saveState();
@@ -580,7 +653,8 @@ function recommendIntensity(report, seconds) {
   const density = report.volume / minutes;
   const repRate = report.reps / minutes;
   const setRate = report.sets / minutes;
-  const score = density / Math.max(report.mass, 1) + repRate * .15 + setRate * .8;
+  const mass = massValue(report.mass);
+  const score = (mass ? density / mass : 0) + repRate * .15 + setRate * .8;
   const met = score >= 3.2 ? 6 : score >= 1.7 ? 5 : 3.5;
   return {met, density, repRate, score};
 }
@@ -591,7 +665,7 @@ function syncRestFromState() {
   lastRestSecond = null;
   restFinishedAnnounced = restEnd > 0 && restEnd <= Date.now();
   updateTimers();
-  if (S.running || restEnd > Date.now()) void keepAwake();
+  if (S.running || S.cardioRunning || restEnd > Date.now()) void keepAwake();
   else releaseWakeLockIfIdle();
 }
 
@@ -607,21 +681,22 @@ function measurePerformance(running, seconds) {
       const value = readLog(key);
       if (!value.d || running.before?.includes(key) && !(value.completedAt >= running.start)) continue;
       sets++;
-      const recordedReps = numberValue(value.r);
-      const weight = numberValue(value.w);
-      if (!/Sek|sec|\bm\b/i.test(exercise[2]) && recordedReps > 0 && Number.isFinite(recordedReps)) {
+      const recordedReps = safeNumber(value.r, 500);
+      const weight = safeNumber(value.w, 2000);
+      if (isRepExercise(exercise) && recordedReps > 0) {
         reps += recordedReps;
         if (weight > 0 && Number.isFinite(weight)) volume += weight * recordedReps;
       }
     }
   });
-  const report = {sets, reps, volume, mass: Number(S.mass) || 102};
+  const report = {sets, reps, volume, mass: massValue(S.mass)};
   const recommendation = recommendIntensity(report, seconds);
   return {...report, met: recommendation.met, recommendedMet: recommendation.met, density: recommendation.density, performanceScore: recommendation.score};
 }
 
 function showReport(entry) {
-  const report = {sets: 0, reps: 0, volume: 0, mass: Number(S.mass) || 102, ...entry.report};
+  const report = {sets: 0, reps: 0, volume: 0, mass: null, ...entry.report};
+  report.mass = massValue(report.mass);
   entry.report = report;
   const recommendation = recommendIntensity(report, entry.seconds);
   report.recommendedMet = [3.5, 5, 6].includes(Number(report.recommendedMet)) ? Number(report.recommendedMet) : recommendation.met;
@@ -638,10 +713,11 @@ function showReport(entry) {
     <button id="closeReport" type="button">Bericht schließen</button>
     <strong id="kcal"></strong>
     <p class="muted" id="range"></p>
+    <div id="reportMassPanel" hidden><label>Gewicht für diese Einheit (kg)<input id="reportMass" type="number" min="30" max="300" step="0.1" inputmode="decimal" placeholder="z. B. 85"></label><button id="saveReportMass" type="button">Gewicht übernehmen</button></div>
     <div class="report-stats">
       <div class="report-stat"><strong>${minutes}</strong><span>Minuten</span></div>
-      <div class="report-stat"><strong>${report.sets}</strong><span>Sätze</span></div>
-      <div class="report-stat"><strong>${report.reps}</strong><span>Wdh.</span></div>
+      <div class="report-stat"><strong>${escapeHtml(report.sets)}</strong><span>Sätze</span></div>
+      <div class="report-stat"><strong>${escapeHtml(report.reps)}</strong><span>Wdh.</span></div>
       <div class="report-stat"><strong>${Math.round(report.volume).toLocaleString('de-DE')}</strong><span>kg Last</span></div>
     </div>
     <label>Intensität inklusive Pausen
@@ -660,15 +736,30 @@ function showReport(entry) {
 
   const update = () => {
     report.met = Number($('#met').value);
+    const canEstimate = report.sets > 0 && massValue(report.mass) !== null;
     const caloriesFor = met => Math.round(Math.max(0, met - 1) * 3.5 * report.mass / 200 * entry.seconds / 60);
-    report.kcal = caloriesFor(report.met);
-    $('#kcal').textContent = `≈ ${report.kcal} aktive kcal`;
-    $('#range').textContent = `Orientierung · ${caloriesFor(3.5)} bis ${caloriesFor(6)} kcal`;
-    $('#performanceHint').textContent = `Vorschlag aus Gewichten, Wiederholungen und Zeit: ${intensityName(report.recommendedMet)}. Trainingsdichte ${Math.round(report.density).toLocaleString('de-DE')} kg pro Minute. Die Berechnung bleibt eine Schätzung.`;
-    $('#yazio').value = `GRIDIRON Krafttraining | ${minutes} Min. | ${report.kcal} aktive kcal (geschätzt) | ${report.sets} Sätze | ${report.reps} Wdh. | ${Math.round(report.volume)} kg Last | Intensität ${intensityName(report.met)}`;
+    report.kcal = canEstimate ? caloriesFor(report.met) : null;
+    $('#reportMassPanel').hidden = !report.sets || massValue(report.mass) !== null;
+    $('#kcal').textContent = canEstimate ? '≈ ' + report.kcal + ' aktive kcal' : 'Keine Kalorienschätzung';
+    $('#range').textContent = !report.sets ? 'Keine absolvierten Kraftsätze erfasst.' : !massValue(report.mass) ? 'Bitte dein Gewicht für diese Einheit eintragen.' : 'Orientierung · ' + caloriesFor(3.5) + ' bis ' + caloriesFor(6) + ' kcal';
+    $('#performanceHint').textContent = canEstimate ? 'Vorschlag aus Gewichten, Wiederholungen und Zeit: ' + intensityName(report.recommendedMet) + '. Trainingsdichte ' + Math.round(report.density).toLocaleString('de-DE') + ' kg pro Minute. Die Berechnung bleibt eine Schätzung.' : '';
+    $('#yazio').value = 'GRIDIRON Krafttraining | ' + minutes + ' Min. | ' + (canEstimate ? report.kcal + ' aktive kcal (geschätzt)' : 'keine Kalorienschätzung') + ' | ' + report.sets + ' Sätze | ' + report.reps + ' Wdh. | ' + Math.round(report.volume) + ' kg Last' + (canEstimate ? ' | Intensität ' + intensityName(report.met) : '');
+    $('#copyKcal').disabled = !canEstimate;
+    $('#met').disabled = !canEstimate;
     saveState();
   };
   $('#met').onchange = update;
+  $('#saveReportMass').onclick = () => {
+    const mass = massValue($('#reportMass').value);
+    if (mass === null) { $('#reportMass').reportValidity(); return; }
+    report.mass = mass;
+    if (massValue(S.mass) === null) { S.mass = mass; $('#bodyMass').value = mass; }
+    const next = recommendIntensity(report,entry.seconds);
+    report.recommendedMet = next.met;
+    report.performanceScore = next.score;
+    $('#met').value = String(next.met);
+    update();
+  };
   update();
 
   const copy = async value => {
@@ -680,14 +771,14 @@ function showReport(entry) {
       window.prompt('Bitte diesen Wert manuell kopieren:', value);
     }
   };
-  $('#copyKcal').onclick = () => copy(String(report.kcal));
+  $('#copyKcal').onclick = () => { if (report.kcal !== null) copy(String(report.kcal)); };
   $('#copyReport').onclick = () => copy($('#yazio').value);
   element.scrollIntoView({behavior: 'smooth', block: 'center'});
 }
 
 function syncSettings() {
   $('#seasonPhase').value = S.phase;
-  $('#bodyMass').value = S.mass || 102;
+  $('#bodyMass').value = massValue(S.mass) ?? '';
   $('#soundEnabled').checked = S.sound;
   syncCardio();
 }
@@ -707,13 +798,11 @@ function changeSeasonPhase(phase) {
 $('#seasonPhase').onchange = () => changeSeasonPhase($('#seasonPhase').value);
 $('#quickSeasonPhase').onchange = () => changeSeasonPhase($('#quickSeasonPhase').value);
 $('#bodyMass').onchange = () => {
-  const value = Number($('#bodyMass').value);
-  if (value >= 30 && value <= 300) {
-    S.mass = value;
-    saveState();
-  } else {
-    $('#bodyMass').value = S.mass || 102;
-  }
+  const input = $('#bodyMass');
+  if (input.value === '') { delete S.mass; saveState(); return; }
+  const value = massValue(input.value);
+  if (value !== null) { S.mass = value; saveState(); }
+  else { input.reportValidity(); input.value = massValue(S.mass) ?? ''; }
 };
 
 $('#soundEnabled').onchange = () => {
@@ -752,6 +841,7 @@ window.addEventListener('storage', event => {
     const previousKey = currentPrefix();
     const reportWasOpen = !$('#report').hidden;
     loadState(JSON.parse(event.newValue));
+    storageReadFailed = false;
     syncRestFromState();
     syncSettings();
     renderMaxes();
@@ -819,31 +909,65 @@ function syncCardio() {
 }
 function renderCardio() {
   const running=S.cardioRunning;
+  restoreCardioDraft();
   $('#cardioSeason').textContent = S.deload?.[S.week] ? 'Deload: nur lockere Einheiten oder Pause.' : S.phase==='in' ? 'In-Season: Frische vor dem Spiel; zusätzliches intensives Training nur bei ausreichender Erholung.' : S.phase==='pre' ? 'Pre-Season: Platztraining berücksichtigen, harte Einheiten gezielt dosieren.' : 'Off-Season: Grundlagen aufbauen, danach Intervalle und Sprints dosiert ergänzen.';
   if(running && cardioModes[running.mode]) {$('#cardioMode').value=running.mode;cardioOptions();$('#cardioPlan').value=running.plan;}
   $('#cardioMode').disabled=$('#cardioPlan').disabled=Boolean(running);
   $('#cardioStart').hidden=Boolean(running);
   $('#cardioStop').hidden=$('#cardioCancel').hidden=!running;
   $('#cardioForm').querySelector('button').disabled=Boolean(running);
+  $('#cardioDiscardDraft').hidden = !S.cardioDraft || Boolean(running);
   cardioGuide();
   const entries=S.cardioSessions.slice().reverse();
   $('#cardioHistory').innerHTML=entries.length?entries.map(e=>'<article class="cardio-entry"><strong>'+escapeHtml(cardioModes[e.mode]?.[0] || e.mode)+' · '+escapeHtml(cardioPlanLabels[e.plan]||e.plan)+'</strong><p>'+escapeHtml(new Date(e.end).toLocaleDateString('de-DE'))+' · '+escapeHtml(e.minutes)+' Min.'+(e.distance!=null?' · '+escapeHtml(e.distance)+' km':'')+(e.pulse!=null?' · Ø '+escapeHtml(e.pulse)+' bpm':'')+(e.rpe!=null?' · RPE '+escapeHtml(e.rpe):'')+'</p><p>'+escapeHtml(e.note||'')+'</p>'+(e.kcal!=null?'<p>'+escapeHtml(e.kcal)+' aktive kcal (Geräteangabe)</p>':'')+'</article>').join(''):'<p>Noch keine Cardio-Einheiten gespeichert.</p>';
+  if (!running) {
+    $('#cardioStage').textContent = S.cardioDraft?.end ? 'Timer beendet · Werte prüfen und speichern' : 'Bereit';
+    $('#cardioClock').textContent = '0:00';
+    $('#cardioElapsed').textContent = '';
+  }
   tickCardio();
+}
+let lastCardioStage = null;
+function restoreCardioDraft() {
+  const d = S.cardioDraft;
+  if (d && validCardioChoice(d.mode,d.plan)) {
+    $('#cardioMode').value = d.mode;
+    cardioOptions();
+    $('#cardioPlan').value = d.plan;
+  }
+  for (const id of CARDIO_FIELDS) $('#' + id).value = d?.fields?.[id] ?? '';
+}
+function captureCardioDraft(end = S.cardioDraft?.end) {
+  const fields = Object.fromEntries(CARDIO_FIELDS.map(id => [id, $('#' + id).value]));
+  S.cardioDraft = {mode: $('#cardioMode').value, plan: $('#cardioPlan').value, fields, ...(end ? {end} : {})};
+}
+function saveCardioDraft() {
+  captureCardioDraft();
+  const saved = saveState();
+  $('#cardioDiscardDraft').hidden = Boolean(S.cardioRunning);
+  $('#cardioStatus').textContent = saved ? 'Entwurf lokal gespeichert.' : 'Entwurf nicht gespeichert. Bitte Backup exportieren.';
 }
 function tickCardio() {
   const r=S.cardioRunning;
-  if(!r)return;
+  if(!r) { lastCardioStage = null; return; }
   const elapsed=Math.max(0,Math.floor((Date.now()-r.start)/1000));
-  let remaining=elapsed, stage=null;
-  for(const item of r.stages){if(remaining<item.sec){stage=item;break;}remaining-=item.sec;}
+  let remaining=elapsed, stage=null, index=0;
+  for(const item of r.stages){if(remaining<item.sec){stage=item;break;}remaining-=item.sec;index++;}
   $('#cardioStage').textContent=stage?stage.label:'Vorlage beendet · Einheit speichern';
   $('#cardioClock').textContent=formatTime(stage?stage.sec-remaining:0);
   $('#cardioElapsed').textContent='Gesamt '+formatTime(elapsed);
+  const marker = r.start + '|' + index;
+  if (!document.hidden && marker !== lastCardioStage) {
+    lastCardioStage = marker;
+    announce(stage ? stage.label : 'Cardio-Vorlage beendet. Einheit speichern.', {frequency: stage ? 720 : 920, vibrate: 50});
+  }
 }
 $('#cardioMode').innerHTML=Object.entries(cardioModes).map(([k,m])=>'<option value="'+k+'">'+m[0]+'</option>').join('');
 cardioOptions();
-$('#cardioMode').onchange=()=>{cardioOptions();cardioGuide();};
-$('#cardioPlan').onchange=cardioGuide;
+$('#cardioMode').onchange=()=>{cardioOptions();cardioGuide();if(S.cardioDraft)saveCardioDraft();};
+$('#cardioPlan').onchange=()=>{cardioGuide();if(S.cardioDraft)saveCardioDraft();};
+$('#cardioForm').addEventListener('input', saveCardioDraft);
+$('#cardioForm').addEventListener('change', saveCardioDraft);
 $('#cardioEnabled').onchange=()=>{if(S.cardioRunning){$('#cardioEnabled').checked=true;alert('Bitte zuerst Cardio beenden.');return;}S.cardioEnabled=$('#cardioEnabled').checked;saveState();syncCardio();};
 $('#homeCardioAction').onclick=()=>{
   if(!S.cardioEnabled){ S.cardioEnabled=true; saveState(); syncCardio(); }
@@ -851,32 +975,61 @@ $('#homeCardioAction').onclick=()=>{
 };
 $('#cardioStart').onclick=()=>{
   if(S.running || S.cardioRunning || restEnd>Date.now()){alert('Bitte zuerst die laufende Einheit oder Satzpause beenden.');return;}
+  if(S.cardioDraft?.end || safeNumber(S.cardioDraft?.fields?.cardioMinutes,600)>0){alert('Bitte den vorhandenen Cardio-Entwurf zuerst speichern oder verwerfen.');return;}
   const mode=$('#cardioMode').value,plan=$('#cardioPlan').value;
+  unlockAudio();
   S.cardioRunning={mode,plan,start:Date.now(),stages:cardioTemplate(mode,plan)};
+  captureCardioDraft();
   saveState();renderCardio();
+  void keepAwake();
 };
 $('#cardioStop').onclick=()=>{
   const r=S.cardioRunning;if(!r)return;
-  $('#cardioMinutes').value=Math.max(.1,Math.round((Date.now()-r.start)/6000)/10);
-  delete S.cardioRunning;saveState();renderCardio();
-  $('#cardioStage').textContent='Timer beendet · Werte prüfen und speichern';
+  const end=Date.now();
+  $('#cardioMinutes').value=String(Math.max(.1,Math.round((end-r.start)/6000)/10));
+  captureCardioDraft(end);
+  delete S.cardioRunning;
+  const saved=saveState();renderCardio();
+  $('#cardioStatus').textContent=saved?'Timer beendet · Entwurf lokal gesichert.':'Entwurf nicht gespeichert. Bitte Backup exportieren.';
+  releaseWakeLockIfIdle();
 };
-$('#cardioCancel').onclick=()=>{if(!confirm('Cardio-Timer ohne Speicherung abbrechen?'))return;delete S.cardioRunning;saveState();renderCardio();$('#cardioStage').textContent='Bereit';$('#cardioClock').textContent='0:00';$('#cardioElapsed').textContent='';};
+$('#cardioCancel').onclick=()=>{
+  if(!confirm('Cardio-Timer ohne Speicherung abbrechen?'))return;
+  delete S.cardioRunning;
+  if(S.cardioDraft && !Object.values(S.cardioDraft.fields).some(Boolean))delete S.cardioDraft;
+  saveState();renderCardio();releaseWakeLockIfIdle();
+};
+$('#cardioDiscardDraft').onclick=()=>{
+  if(S.cardioRunning || !confirm('Nicht abgeschlossenen Cardio-Entwurf verwerfen?'))return;
+  delete S.cardioDraft;
+  saveState();renderCardio();
+  $('#cardioStatus').textContent='Entwurf verworfen.';
+};
 $('#cardioForm').onsubmit=event=>{
   event.preventDefault();if(S.cardioRunning||S.running){alert('Bitte laufendes Training zuerst beenden.');return;}
+  if(!$('#cardioForm').checkValidity()){$('#cardioForm').reportValidity();return;}
   const read=id=>$(id).value===''?null:Number($(id).value);
   const minutes=read('#cardioMinutes');if(!Number.isFinite(minutes)||minutes<=0)return;
-  const entry={mode:$('#cardioMode').value,plan:$('#cardioPlan').value,end:Date.now(),minutes,distance:read('#cardioDistance'),pulse:read('#cardioPulse'),rpe:read('#cardioRpe'),note:$('#cardioNote').value,kcal:read('#cardioKcal')};
-  S.cardioSessions.push(entry);saveState();$('#cardioForm').reset();renderCardio();$('#cardioStatus').textContent='Cardio gespeichert.';
-  $('#cardioStage').textContent='Bereit';$('#cardioClock').textContent='0:00';$('#cardioElapsed').textContent='';
+  const entry={mode:$('#cardioMode').value,plan:$('#cardioPlan').value,end:S.cardioDraft?.end || Date.now(),minutes,distance:read('#cardioDistance'),pulse:read('#cardioPulse'),rpe:read('#cardioRpe'),note:$('#cardioNote').value,kcal:read('#cardioKcal')};
+  captureCardioDraft();
+  const draft=S.cardioDraft;
+  S.cardioSessions.push(entry);delete S.cardioDraft;
+  if(!saveState()){
+    S.cardioSessions.pop();S.cardioDraft=draft;
+    $('#cardioStatus').textContent='Speichern fehlgeschlagen. Entwurf bleibt erhalten. Bitte Backup exportieren.';
+    return;
+  }
+  $('#cardioForm').reset();renderCardio();$('#cardioStatus').textContent='Cardio gespeichert.';
 };
 setInterval(tickCardio,250);
-
 
 syncSettings();
 renderMaxes();
 renderTraining();
+restoreCardioDraft();
 setView('home');
+if (storageReadFailed) $('#storageStatus').textContent = 'Altdaten geschützt. Bitte zuerst Backup exportieren.';
+void keepAwake();
 setInterval(updateTimers, 250);
 
 // V6.4: explicit activation, no automatic reload during a workout.
@@ -943,6 +1096,7 @@ function initUpdates() {
   }
   function persistBeforeReload() {
     try {
+      if (storageReadFailed) throw new Error('Altdaten geschützt');
       localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
       return true;
     } catch {
@@ -1034,6 +1188,7 @@ $('#deleteLocalTraining').onclick = () => {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(clean)); }
   catch { alert('Zurücksetzen fehlgeschlagen. Es wurden keine Änderungen im Arbeitsspeicher vorgenommen.'); return; }
   S = clean;
+  storageReadFailed = false;
   warmupOpen.clear();
   hideReport();
   $('#cardioForm').reset();

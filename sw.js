@@ -1,4 +1,4 @@
-const CACHE = 'gridiron-v6-18-athlete-setup';
+const CACHE = 'gridiron-v6-19-stability';
 const ASSETS = ['./', './index.html', './style.css', './data.js', './app.js', './app.webmanifest', './gridiron-preview.jpg'];
 const SHELL = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
