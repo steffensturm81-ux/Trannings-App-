@@ -12,14 +12,20 @@ const formatTime = seconds => {
   const value = Math.max(0, Math.floor(seconds));
   return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
 };
-const hints = [
-  'Einstieg · Kraftübungen RPE 7 · drei Wiederholungen Reserve',
-  'Aufbau · Kraftübungen RPE 8 · zwei Wiederholungen Reserve',
-  'Peak · Kraftübungen maximal RPE 9 · eine Wiederholung Reserve',
-  'Deload · weniger Sätze und leichter trainieren'
-];
 
-const defaultState = () => ({week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], sound: true});
+const SEASON_PHASES = ['off', 'pre', 'in'];
+function seasonGuidance(phase, week, deload) {
+  const blockWeek = (week - 1) % 4;
+  const labels = ['Off-Season', 'Pre-Season', 'In-Season'];
+  const label = labels[SEASON_PHASES.indexOf(phase)] || labels[0];
+  if (deload) return {label, title: 'Deload aktiv', text: 'Kraftübungen: RPE 5–6 · etwa 4–5 Wiederholungen Reserve. Sprünge und explosive Übungen nur frisch und technisch sauber.', recommend: false};
+  if (phase === 'pre') return {label, title: 'Saisonvorbereitung', text: '2–3 Krafteinheiten pro Woche als Orientierung · RPE 6–8 · 2–4 Wiederholungen Reserve. Umfang an Platztraining und Erholung anpassen.', recommend: false};
+  if (phase === 'in') return {label, title: 'Krafterhalt & Frische', text: '1–2 Krafteinheiten pro Woche als Orientierung · RPE 6–8 · 2–4 Wiederholungen Reserve. Vor Spielen Ermüdung vermeiden; bei hoher Belastung reduzieren oder auslassen.', recommend: false};
+  const titles = ['Basis · Blockstart', 'Aufbau', 'Intensivierung', 'Erholung empfohlen'];
+  const texts = ['RPE 7 · 3 Wiederholungen Reserve. 3–4 Einheiten pro Woche als Orientierung.', 'RPE 8 · 2 Wiederholungen Reserve. Nur bei sauberer Technik steigern.', 'RPE 8–9 · 1–2 Wiederholungen Reserve. Keine erzwungenen Wiederholungen.', 'RPE 5–6 · 4–5 Wiederholungen Reserve. Deload für diese Woche empfohlen; freiwillig aktivieren.'];
+  return {label, title: titles[blockWeek], text: texts[blockWeek], recommend: blockWeek === 3};
+}
+const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], sound: true});
 let S = defaultState();
 
 function validState(value) {
@@ -29,6 +35,7 @@ function validState(value) {
 function loadState(value) {
   if (!validState(value)) throw new Error('Ungültiges Backup');
   S = {...defaultState(), ...value};
+  if (!SEASON_PHASES.includes(S.phase)) S.phase = 'off';
   S.week = Math.min(10000, Math.max(1, Math.floor(Number(S.week) || 1)));
   S.day = Math.min(D.length - 1, Math.max(0, Math.floor(Number(S.day) || 0)));
   S.mx = S.mx || {};
@@ -131,7 +138,9 @@ function renderTraining({preserveReport = false} = {}) {
   $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
 
   const day = D[S.day];
-  $('#hint').textContent = S.deload?.[S.week] ? hints[3] : hints[(S.week - 1) % 3];
+  const guidance = seasonGuidance(S.phase, S.week, Boolean(S.deload?.[S.week]));
+  $('#hint').textContent = guidance.label + ' · ' + guidance.title + ' — ' + guidance.text;
+  $('#hint').classList.toggle('deload-recommended', guidance.recommend);
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
   const warmup = S.day === 0 || S.day === 3 ? lower : upper;
@@ -666,10 +675,19 @@ function showReport(entry) {
 }
 
 function syncSettings() {
+  $('#seasonPhase').value = S.phase;
   $('#bodyMass').value = S.mass || 102;
   $('#soundEnabled').checked = S.sound;
 }
 
+$('#seasonPhase').onchange = () => {
+  if (activeSelectionBlocked()) { $('#seasonPhase').value = S.phase; return; }
+  const phase = $('#seasonPhase').value;
+  if (!SEASON_PHASES.includes(phase)) return;
+  S.phase = phase;
+  saveState();
+  renderTraining();
+};
 $('#bodyMass').onchange = () => {
   const value = Number($('#bodyMass').value);
   if (value >= 30 && value <= 300) {

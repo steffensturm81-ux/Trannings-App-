@@ -237,3 +237,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .release-notes summary:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
 .release-notes h3 { margin-top: .8rem; color: var(--gold-soft); font-size: 1rem; }
 .release-notes ul { margin: .35rem 0 .8rem; padding-inline-start: 1.3rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* V6.8: optional recovery recommendation */
+.hint.deload-recommended { color: var(--gold-soft); border-left: 3px solid var(--gold); padding-left: .75rem; }

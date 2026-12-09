@@ -1,7 +1,8 @@
 {
-  "version": "6.7",
+  "version": "6.8",
   "changes": [
-    "Aufklappbarer Versionsverlauf unter Setup.",
-    "Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar."
+    "Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.",
+    "Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.",
+    "Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert."
   ]
 }

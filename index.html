@@ -7,12 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="GRIDIRON">
-  <meta name="description" content="Football-Off-Season-Training für Kraft, Explosivität und Athletik.">
+  <meta name="description" content="Football-Training für Kraft, Explosivität und Athletik – das ganze Jahr.">
   <title>GRIDIRON | Football-Training</title>
   <meta property="og:type" content="website">
   <meta property="og:locale" content="de_DE">
   <meta property="og:title" content="GRIDIRON | Football-Training">
-  <meta property="og:description" content="Football-Off-Season-Training für Kraft, Explosivität und Athletik.">
+  <meta property="og:description" content="Football-Training für Kraft, Explosivität und Athletik – das ganze Jahr.">
   <meta property="og:url" content="https://steffensturm81-ux.github.io/Trannings-App-/">
   <meta property="og:image" content="https://steffensturm81-ux.github.io/Trannings-App-/gridiron-preview.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -30,7 +30,7 @@
   <header class="topbar">
     <button class="brand" data-view="home" aria-label="GRIDIRON Startseite öffnen">
       <img src="gridiron-preview.jpg" width="46" height="46" alt="">
-      <span><strong>GRIDIRON</strong><small>Football Performance · V6.7</small></span>
+      <span><strong>GRIDIRON</strong><small>Football Performance · V6.8</small></span>
     </button>
     <span class="week-chip">Woche <b id="headerWeek">1</b></span>
   </header>
@@ -40,7 +40,7 @@
     <section id="home">
       <div class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">PADERBORN DOLPHINS · OFF-SEASON</p>
+          <p class="eyebrow">PADERBORN DOLPHINS · FOOTBALL PERFORMANCE</p>
           <h1>Built for the next play.</h1>
           <p>Stärke, Explosivität und Athletik für deine nächste Saison.</p>
           <button class="primary hero-action" data-view="train" id="openWorkout">Training öffnen</button>
@@ -51,7 +51,7 @@
       <details class="card quick-guide">
         <summary><span><span class="card-kicker">GET STARTED</span><strong>So funktioniert GRIDIRON</strong><small>Erste Schritte für dein Training</small></span></summary>
         <div class="guide-content">
-          <p>Vier Kraft- und Power-Einheiten pro Woche für die Football-Off-Season. Passe Belastung und Trainingstage an dein Leistungsniveau und das Mannschaftstraining an.</p>
+          <p>Vier verfügbare Kraft- und Power-Einheiten für Football-Spieler. Wähle im Setup deine Saisonphase; während der Saison sind weniger Einheiten oft sinnvoll. Passe Belastung und Trainingstage an dein Leistungsniveau und das Mannschaftstraining an.</p>
           <ol>
             <li><strong>Setup vorbereiten.</strong> Trage dein aktuelles Körpergewicht ein (Vorgabe: 102 kg). Aktiviere bei Bedarf Ton und Ansagen. Referenzgewichte (1RM) sind optional; kein Maximaltest nötig.</li>
             <li><strong>Training auswählen.</strong> Wähle unter Training deine Trainingswoche und den passenden Tag: Mo – Lower Strength, Di – Upper Strength, Do – Upper Power oder Sa – Lower Power. Die Tage sind flexibel. Bei hoher Belastung kannst du eine leichtere Woche (Deload) aktivieren.</li>
@@ -91,9 +91,9 @@
       <article class="card game-plan">
         <div>
           <p class="card-kicker">Dein Game Plan</p>
-          <h2>Vier Einheiten. Eine klare Linie.</h2>
+          <h2>Vier Workouts. Dein Tempo.</h2>
         </div>
-        <p>Trainiere mit zwei bis drei Wiederholungen Reserve. Steigere das Gewicht erst, wenn alle Sätze technisch sauber gelingen.</p>
+        <p>Orientiere dich an deiner Saisonphase. Steigere das Gewicht erst, wenn alle Sätze technisch sauber gelingen.</p>
       </article>
     </section>
 
@@ -137,10 +137,10 @@
       <div class="section-heading"><div><p class="eyebrow">EINSTELLUNGEN</p><h1>Deine App</h1></div></div>
 
       <article class="card settings-card">
-        <div><h2>App-Version V6.7</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
+        <div><h2>App-Version V6.8</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
         <button id="checkUpdate">Nach Updates suchen</button>
         <p id="updateStatus" role="status">Update-Suche wird vorbereitet.</p>
-        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
+        <details class="release-notes"><summary>Versionsverlauf · Was ist neu?</summary><h3>V6.8</h3><ul><li>Drei Trainingsphasen: Off-Season, Pre-Season und In-Season.</li><li>Vier-Wochen-Blöcke mit freiwilliger Deload-Empfehlung in Woche 4.</li><li>Saisonabhängige Belastungshinweise und Erklärung zu RPE / Wiederholungsreserve. Bestehende Workouts bleiben unverändert.</li></ul><h3>V6.7</h3><ul><li>Aufklappbarer Versionsverlauf unter Setup.</li><li>Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar.</li></ul>
 <h3>V6.6</h3><ul><li>Wärmeres Gold für Buttons, Fortschritt, Navigation und Übungsillustrationen.</li></ul>
 <h3>V6.5</h3><ul><li>Positionsunabhängige Football-Beschreibung und Link-Vorschau.</li></ul>
 <h3>V6.4</h3><ul><li>Update-Manager mit manueller Suche und Schutz laufender Trainings.</li><li>Android-Installationshinweise.</li></ul>
@@ -161,6 +161,12 @@
         <label class="input-row"><span>Aktuelles Gewicht</span><span><input id="bodyMass" type="number" min="30" max="300" step="0.1" value="102"> kg</span></label>
       </article>
 
+      <article class="card settings-card">
+        <div><h2>Trainingsphase</h2><p>Wähle die Phase passend zu deinem Football-Training. Die Empfehlungen ändern sich, die vier Workouts bleiben verfügbar. Während eines laufenden Trainings ist der Wechsel gesperrt.</p></div>
+        <label for="seasonPhase">Aktuelle Saisonphase</label>
+        <select id="seasonPhase"><option value="off">Off-Season · Kraftaufbau</option><option value="pre">Pre-Season · Spielvorbereitung</option><option value="in">In-Season · Krafterhalt</option></select>
+        <details class="release-notes"><summary>Was bedeutet RPE?</summary><p>RPE beschreibt die gefühlte Anstrengung eines Kraftsatzes auf einer Skala bis 10. RPE 7 bedeutet ungefähr drei mögliche Wiederholungen in Reserve, RPE 8 zwei und RPE 9 eine. Bei explosiven Übungen zählt die Bewegungsqualität: stoppe, bevor die Geschwindigkeit oder Technik deutlich nachlässt.</p><p>Die Hinweise sind Orientierung, keine Pflicht. Passe Umfang und Intensität an Spieltage, Platztraining und Erholung an. Deload bleibt freiwillig.</p></details>
+      </article>
       <article class="card settings-card">
         <div><h2>Referenzgewichte</h2><p>Optionales 1RM für automatische Gewichtsvorschläge. Ein Maximaltest ist nicht nötig.</p></div>
         <div id="maxes"></div>
