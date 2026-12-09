@@ -322,6 +322,14 @@ function renderStats() {
   $('#historyContent').innerHTML = html;
 }
 
+document.getElementById('openCardioKnowledge').addEventListener('click', () => {
+  setView('home');
+  const knowledge = document.getElementById('trainingKnowledge');
+  const topic = document.getElementById('knowledgeCardio');
+  knowledge.open = true;
+  topic.open = true;
+  requestAnimationFrame(() => { topic.querySelector('summary').focus({preventScroll:true}); topic.scrollIntoView({block:'start',behavior:'smooth'}); });
+});
 function setView(nextView) {
   const views = ['home', 'train', 'history', 'settings', ...(S.cardioEnabled ? ['cardio'] : [])];
   if (!S.cardioEnabled) $('#cardio').hidden = true;

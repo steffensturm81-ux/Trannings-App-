@@ -1,7 +1,8 @@
 {
-  "version": "6.19",
+  "version": "6.20",
   "changes": [
-    "Cardio-Entwürfe werden automatisch gesichert; Timer mit Ansagen.",
-    "Trainingsberichte, Eingaben und Datensicherheit verbessert."
+    "Zentraler Bereich Trainingswissen & Quellen auf der Startseite – auch ohne Cardio-Modul verfügbar.",
+    "Sechs aufklappbare Themen mit Fachquellen; Cardio verlinkt direkt zum passenden Wissen.",
+    "Wissen offline lesbar, externe Studien online."
   ]
 }

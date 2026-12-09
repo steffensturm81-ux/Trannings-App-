@@ -317,3 +317,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 /* V6.19: invalid strength inputs */
 input[aria-invalid="true"] { outline: 2px solid #ef6464; outline-offset: 1px; }
+
+/* V6.20: offline knowledge center, compact nested accordions */
+.knowledge-center { margin-top: .85rem; }
+.knowledge-topic { margin-block: .6rem; scroll-margin-top: 6rem; }
+.knowledge-topic > summary { font-size: .95rem; }
+.knowledge-topic > p { margin: .65rem .15rem; }
+.knowledge-sources { padding-inline-start: 1.25rem; font-size: .86rem; overflow-wrap: anywhere; }
+.knowledge-sources li { margin-bottom: .45rem; }
+.knowledge-sources a { display: inline-block; padding-block: .2rem; }
