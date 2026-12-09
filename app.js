@@ -811,6 +811,9 @@ function cardioGuide() {
 function syncCardio() {
   $('#cardioEnabled').checked=S.cardioEnabled;
   $('#cardioNav').hidden=!S.cardioEnabled;
+  $('#setupCardioOpen').hidden=!S.cardioEnabled;
+  $('#homeCardioAction').textContent=S.cardioEnabled?'Conditioning Center öffnen':'Cardio aktivieren';
+  $('#homeCardioState').textContent=S.cardioEnabled?'Aktiv · auch unten im Hauptmenü verfügbar':'Kostenloses Zusatzmodul · kein Pflichttraining';
   if(!S.cardioEnabled && view==='cardio') setView('home');
   if(S.cardioEnabled && view==='cardio') renderCardio();
 }
@@ -842,6 +845,10 @@ cardioOptions();
 $('#cardioMode').onchange=()=>{cardioOptions();cardioGuide();};
 $('#cardioPlan').onchange=cardioGuide;
 $('#cardioEnabled').onchange=()=>{if(S.cardioRunning){$('#cardioEnabled').checked=true;alert('Bitte zuerst Cardio beenden.');return;}S.cardioEnabled=$('#cardioEnabled').checked;saveState();syncCardio();};
+$('#homeCardioAction').onclick=()=>{
+  if(!S.cardioEnabled){ S.cardioEnabled=true; saveState(); syncCardio(); }
+  setView('cardio');
+};
 $('#cardioStart').onclick=()=>{
   if(S.running || S.cardioRunning || restEnd>Date.now()){alert('Bitte zuerst die laufende Einheit oder Satzpause beenden.');return;}
   const mode=$('#cardioMode').value,plan=$('#cardioPlan').value;

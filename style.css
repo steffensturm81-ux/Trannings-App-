@@ -298,3 +298,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .usage-inner p { margin:.65rem 0; }
 .usage-inner button { width:100%; min-height:48px; margin-top:.75rem; }
 #legalInfo a,#usageNotice a { color:var(--gold-soft); overflow-wrap:anywhere; }
+
+/* V6.17: permanent, optional training module discovery */
+.module-spotlight { display:grid; gap:.65rem; border-color:var(--gold); margin-block:.85rem; }
+.module-heading { display:flex; align-items:center; gap:.85rem; }
+.module-heading h2,.module-heading p { margin:0; }
+.module-symbol { display:grid; place-items:center; width:48px; height:48px; flex:none; border-radius:12px; background:#302719; color:var(--gold-soft); font-size:1.75rem; }
+.module-spotlight > p { margin:0; } .module-spotlight > small { color:var(--muted); } .module-spotlight > button { min-height:44px; }
+.module-settings { border-color:var(--gold); }

@@ -1,4 +1,4 @@
-const CACHE = 'gridiron-v6-16-privacy';
+const CACHE = 'gridiron-v6-17-module-discovery';
 const ASSETS = ['./', './index.html', './style.css', './data.js', './app.js', './app.webmanifest', './gridiron-preview.jpg'];
 const SHELL = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 

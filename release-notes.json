@@ -1,6 +1,7 @@
 {
-  "version": "6.16",
+  "version": "6.17",
   "changes": [
-    "Datenschutzhinweise ergänzt."
+    "Conditioning Center direkt auf der Startseite entdecken und aktivieren.",
+    "Zusatzmodule und Versionsübersicht aufgeräumt."
   ]
 }
