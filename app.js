@@ -187,14 +187,20 @@ function renderTraining({preserveReport = false} = {}) {
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
   const warmup = S.day === 0 || S.day === 3 ? lower : upper;
+  const warmFocus = [
+    'Glute Bridge, Band Walk und dynamische Beinbewegungen bereiten Gesäß, Hüfte und Beine auf Sprünge, Beinpresse und weitere Kraftübungen vor.',
+    'Armkreisen, Band Pull-Apart, Schulterblatt-Liegestütze und Brustwirbel-Rotation bereiten Schultergürtel, Brust und Rücken auf Drück- und Zugbewegungen vor.',
+    'Das Oberkörper-Warm-up bereitet Schultern, Schulterblätter und Brustwirbelsäule auf schnelle Drückbewegungen vor. Für Push Press zusätzlich den Beinantrieb mit leichten Vorbereitungssätzen üben.',
+    'Die dynamischen Beinübungen bereiten Hüfte, Beine und Bewegungskoordination auf explosive Sprünge und Landungen vor. Beginne kontrolliert und steigere das Tempo erst bei guter Technik.'
+  ][S.day];
   const warmDone = warmup.filter((_, index) => readLog(currentPrefix() + '|w' + index).d).length;
   const warmOpen = warmupOpen.get(currentPrefix()) ?? (warmDone < warmup.length);
-  html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list"><p class="muted" style="font-size:.875rem;line-height:1.5">Das Warm-up ist auf die Muskelgruppen und Bewegungsabläufe des jeweiligen Trainingstages abgestimmt.</p>`;
+  html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list"><details class="warmup-explanation release-notes"><summary>Warum dieses Warm-up?</summary><div class="warmup-explanation-body"><strong>Gezielte Vorbereitung statt nur Cardio</strong><p>${escapeHtml(warmFocus)}</p><p>Das gezielte Aufwärmen unterstützt Beweglichkeit, Muskelaktivierung und Leistungsbereitschaft. Geeignete Aufwärmprogramme können das Verletzungsrisiko senken, garantieren aber keine Verletzungsfreiheit.</p><strong>Optional: allgemeines Aufwärmen</strong><p>5–10 Minuten lockeres Laufband, Fahrrad oder Rudern können die Körpertemperatur erhöhen, ersetzen aber nicht die gezielte Vorbereitung. Vor schweren Kraftsätzen zusätzlich mit leichteren Vorbereitungssätzen beginnen. Intensives Cardio besser separat einplanen.</p><button type="button" class="warmup-knowledge-link" data-warmup-knowledge>Mehr dazu · Trainingswissen &amp; Quellen</button></div></details>`;
   warmup.forEach((exercise, index) => {
     const key = currentPrefix() + '|w' + index;
     html += `<div class="warm"><input id="warm-${index}" type="checkbox" data-k="${key}" data-f="d" ${readLog(key).d ? 'checked' : ''}><label class="warm-copy" for="warm-${index}"><strong>${escapeHtml(exercise[0])}</strong><br><small>${escapeHtml(exercise[1])}</small>${exerciseFigure(exercise[0])}</label>${techniqueLink(exercise[0])}</div>`;
   });
-  html += '</div></details><details class="deload-info"><summary>Cardio &amp; Conditioning</summary><p>Laufband, Rudergerät, Fahrrad und Stepper dienen dem Ausdauertraining. Kurze, lockere Einheiten können zur allgemeinen Erwärmung dienen. Intensiveres Cardio und footballspezifisches Conditioning (z. B. Sprints und Intervalle) möglichst als separate Einheit oder an einem zusätzlichen Trainingstag einplanen. Mannschaftstraining und Erholung berücksichtigen.</p></details><h2>Workout</h2>';
+  html += '</div></details><h2>Workout</h2>';
 
   day.e.forEach((exercise, exerciseIndex) => {
     const setCount = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
@@ -210,6 +216,14 @@ function renderTraining({preserveReport = false} = {}) {
 
   $('#work').innerHTML = html;
   const warmMenu = $('#warmupMenu');
+  warmMenu.querySelector('[data-warmup-knowledge]').addEventListener('click', () => {
+    setView('home');
+    const knowledge = $('#trainingKnowledge');
+    const topic = $('#knowledgeWarmup');
+    knowledge.open = true;
+    topic.open = true;
+    requestAnimationFrame(() => { topic.querySelector('summary').focus({preventScroll:true}); topic.scrollIntoView({block:'start',behavior:'smooth'}); });
+  });
   const warmKey = currentPrefix();
   warmMenu.addEventListener('toggle', () => warmupOpen.set(warmKey, warmMenu.open));
   updateProgress();

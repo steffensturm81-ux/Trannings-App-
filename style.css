@@ -326,3 +326,12 @@ input[aria-invalid="true"] { outline: 2px solid #ef6464; outline-offset: 1px; }
 .knowledge-sources { padding-inline-start: 1.25rem; font-size: .86rem; overflow-wrap: anywhere; }
 .knowledge-sources li { margin-bottom: .45rem; }
 .knowledge-sources a { display: inline-block; padding-block: .2rem; }
+
+/* V6.21: compact warm-up explanation, independent of outer accordion */
+.warmup-explanation { margin: .55rem 0; border-top: 0; padding-top: 0; }
+.warmup-explanation > summary { color: var(--gold-soft); font-size: .875rem; font-weight: 650; justify-content: space-between; }
+.warmup-explanation > summary::after { margin-inline-start: auto; }
+.warmup-explanation-body { padding: .7rem .65rem; background: var(--panel-strong); border-radius: 10px; margin-top: .4rem; font-size: .875rem; line-height: 1.5; }
+.warmup-explanation-body p { margin: .35rem 0 .65rem; }
+.warmup-explanation-body strong { color: var(--text); }
+.warmup-knowledge-link { width: 100%; font-size: .8rem; color: var(--gold-soft); min-height: 44px; }
