@@ -1,7 +1,6 @@
 {
-  "version": "6.10",
+  "version": "6.11",
   "changes": [
-    "Alle aufklappbaren Menüs mit einheitlichen goldenen Richtungspfeilen und klarer Touchfläche.",
-    "Offene und geschlossene Bereiche besser erkennbar, ohne zusätzliche große Elemente auf der Trainingsseite."
+    "Saison-Auswahl und Belastungsmenü auf der Trainingsseite optisch vereinheitlicht: gleiche Breite, Mindesthöhe, Rahmen, Schrift und goldene Pfeile."
   ]
 }
