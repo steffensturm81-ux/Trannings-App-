@@ -149,12 +149,12 @@ function renderTraining({preserveReport = false} = {}) {
   const warmup = S.day === 0 || S.day === 3 ? lower : upper;
   const warmDone = warmup.filter((_, index) => readLog(currentPrefix() + '|w' + index).d).length;
   const warmOpen = warmupOpen.get(currentPrefix()) ?? (warmDone < warmup.length);
-  html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list">`;
+  html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list"><p class="muted" style="font-size:.875rem;line-height:1.5">Das Warm-up ist auf die Muskelgruppen und Bewegungsabläufe des jeweiligen Trainingstages abgestimmt.</p>`;
   warmup.forEach((exercise, index) => {
     const key = currentPrefix() + '|w' + index;
     html += `<div class="warm"><input id="warm-${index}" type="checkbox" data-k="${key}" data-f="d" ${readLog(key).d ? 'checked' : ''}><label class="warm-copy" for="warm-${index}"><strong>${escapeHtml(exercise[0])}</strong><br><small>${escapeHtml(exercise[1])}</small>${exerciseFigure(exercise[0])}</label>${techniqueLink(exercise[0])}</div>`;
   });
-  html += '</div></details><h2>Workout</h2>';
+  html += '</div></details><details class="deload-info"><summary>Cardio &amp; Conditioning</summary><p>Laufband, Rudergerät, Fahrrad und Stepper dienen dem Ausdauertraining. Kurze, lockere Einheiten können zur allgemeinen Erwärmung dienen. Intensiveres Cardio und footballspezifisches Conditioning (z. B. Sprints und Intervalle) möglichst als separate Einheit oder an einem zusätzlichen Trainingstag einplanen. Mannschaftstraining und Erholung berücksichtigen.</p></details><h2>Workout</h2>';
 
   day.e.forEach((exercise, exerciseIndex) => {
     const setCount = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];

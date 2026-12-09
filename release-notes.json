@@ -1,6 +1,7 @@
 {
-  "version": "6.11",
+  "version": "6.12",
   "changes": [
-    "Saison-Auswahl und Belastungsmenü auf der Trainingsseite optisch vereinheitlicht: gleiche Breite, Mindesthöhe, Rahmen, Schrift und goldene Pfeile."
+    "Hinweis zum muskelgruppenspezifischen Warm-up direkt im Warm-up-Menü.",
+    "Aufklappbarer Hinweis zu separatem Cardio und Conditioning sowie Ergänzung der Startanleitung."
   ]
 }
