@@ -119,6 +119,7 @@ function hideReport() {
   element.innerHTML = '';
 }
 
+const warmupOpen = new Map();
 function renderTraining({preserveReport = false} = {}) {
   if (!preserveReport) hideReport();
   $('#weeks').innerHTML = `
@@ -126,20 +127,22 @@ function renderTraining({preserveReport = false} = {}) {
     <button class="active" id="weekJump">Woche ${S.week}</button>
     <button data-week="${Math.min(10000, S.week + 1)}" aria-label="Nächste Trainingswoche">Weiter</button>
     <button id="deload" aria-pressed="${Boolean(S.deload?.[S.week])}" aria-describedby="deloadInfo" class="${S.deload?.[S.week] ? 'active' : ''}">${S.deload?.[S.week] ? 'Deload aktiv · ausschalten' : 'Deload für diese Woche'}</button>
-    <p id="deloadInfo" class="deload-info"><strong>Was ist ein Deload?</strong> Eine bewusst leichtere Trainingswoche zur Erholung, z. B. nach mehreren intensiven Wochen oder bei hoher Trainingsbelastung. Aktiviert für die ausgewählte Woche: maximal 2 Sätze je Übung und leichtere Gewichtsvorschläge (bei bisherigen Trainingsgewichten ca. 20 % weniger). Eingetragene Gewichte bleiben unverändert. Trainiere sauber und mit deutlich mehr Wiederholungen in Reserve. Erneut tippen schaltet den Deload aus.</p>`;
+    <details class="deload-info"><summary>Was ist ein Deload?</summary><p id="deloadInfo"> Eine bewusst leichtere Trainingswoche zur Erholung, z. B. nach mehreren intensiven Wochen oder bei hoher Trainingsbelastung. Aktiviert für die ausgewählte Woche: maximal 2 Sätze je Übung und leichtere Gewichtsvorschläge (bei bisherigen Trainingsgewichten ca. 20 % weniger). Eingetragene Gewichte bleiben unverändert. Trainiere sauber und mit deutlich mehr Wiederholungen in Reserve. Erneut tippen schaltet den Deload aus.</p></details>`;
   $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
 
   const day = D[S.day];
   $('#hint').textContent = S.deload?.[S.week] ? hints[3] : hints[(S.week - 1) % 3];
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
-  html += '<h2>Warm-up</h2><div class="panel card warm-list">';
   const warmup = S.day === 0 || S.day === 3 ? lower : upper;
+  const warmDone = warmup.filter((_, index) => readLog(currentPrefix() + '|w' + index).d).length;
+  const warmOpen = warmupOpen.get(currentPrefix()) ?? (warmDone < warmup.length);
+  html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list">`;
   warmup.forEach((exercise, index) => {
     const key = currentPrefix() + '|w' + index;
     html += `<div class="warm"><input id="warm-${index}" type="checkbox" data-k="${key}" data-f="d" ${readLog(key).d ? 'checked' : ''}><label class="warm-copy" for="warm-${index}"><strong>${escapeHtml(exercise[0])}</strong><br><small>${escapeHtml(exercise[1])}</small>${exerciseFigure(exercise[0])}</label>${techniqueLink(exercise[0])}</div>`;
   });
-  html += '</div><h2>Workout</h2>';
+  html += '</div></details><h2>Workout</h2>';
 
   day.e.forEach((exercise, exerciseIndex) => {
     const setCount = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
@@ -154,6 +157,9 @@ function renderTraining({preserveReport = false} = {}) {
   });
 
   $('#work').innerHTML = html;
+  const warmMenu = $('#warmupMenu');
+  const warmKey = currentPrefix();
+  warmMenu.addEventListener('toggle', () => warmupOpen.set(warmKey, warmMenu.open));
   updateProgress();
   updateTimers();
   updateHome();
@@ -164,7 +170,24 @@ function visibleProgress() {
   return {done: inputs.filter(input => input.checked).length, total: inputs.length};
 }
 
+function updateWarmupProgress(autoClose = false) {
+  const menu = $('#warmupMenu');
+  if (!menu) return;
+  const inputs = [...menu.querySelectorAll('input[type="checkbox"]')];
+  const done = inputs.filter(input => input.checked).length;
+  const complete = inputs.length > 0 && done === inputs.length;
+  $('#warmupTitle').textContent = complete ? 'Warm-up abgeschlossen' : 'Warm-up';
+  $('#warmupCount').textContent = done + '/' + inputs.length;
+  menu.classList.toggle('warmup-complete', complete);
+  if (autoClose && complete) {
+    menu.open = false;
+    warmupOpen.set(currentPrefix(), false);
+    menu.querySelector('summary').focus({preventScroll: true});
+  }
+}
+
 function updateProgress() {
+  updateWarmupProgress();
   const progress = visibleProgress();
   $('#progressText').textContent = `${progress.done} von ${progress.total} Einträgen erledigt`;
   const ratio = progress.total ? progress.done / progress.total : 0;
@@ -447,6 +470,7 @@ document.addEventListener('input', event => {
   value[target.dataset.f] = target.type === 'checkbox' ? target.checked : target.value;
   saveState();
   updateProgress();
+  if (target.checked && target.closest('#warmupMenu')) updateWarmupProgress(true);
   if (target.checked && target.dataset.rest) startRest(Number(target.dataset.rest));
 });
 
@@ -486,6 +510,7 @@ $('#reset').onclick = () => {
   }
   if (!confirm('Alle Einträge dieses Trainingstags löschen?')) return;
   Object.keys(S.log).filter(key => key.startsWith(currentPrefix() + '|')).forEach(key => delete S.log[key]);
+  warmupOpen.delete(currentPrefix());
   saveState();
   renderTraining();
 };
@@ -516,6 +541,7 @@ $('#file').onchange = async event => {
     if (S.running) throw new Error('Training läuft');
     if (confirm('Lokale Daten durch dieses Backup ersetzen?')) {
       loadState(value);
+      warmupOpen.clear();
       syncRestFromState();
       saveState();
       syncSettings();

@@ -210,3 +210,16 @@ textarea { min-height: 92px; resize: vertical; }
 .guide-content li::marker { color: var(--gold-soft); font-weight: 800; }
 .guide-content li strong { color: var(--text); }
 .guide-content h3 { margin-top: 1rem; }
+
+/* V6.3: compact training accordions */
+.deload-info summary { cursor: pointer; color: var(--gold-soft); min-height: 44px; display: list-item; padding-block: .65rem; }
+.deload-info p { margin: 0 0 .4rem; }
+.warmup-menu { margin-top: 1rem; }
+.warmup-menu summary { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; list-style: none; font-weight: 750; }
+.warmup-menu summary::-webkit-details-marker { display: none; }
+.warmup-menu summary::after { content: '+'; color: var(--gold-soft); font-size: 1.4rem; }
+.warmup-menu[open] summary::after { content: '−'; }
+.warmup-menu summary small { margin-inline-start: auto; white-space: nowrap; }
+.warmup-menu.warmup-complete summary { color: var(--success); }
+.warmup-menu summary:focus-visible, .deload-info summary:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+.warmup-menu .warm-list { border-top: 1px solid var(--line); margin-top: .5rem; }
