@@ -125,7 +125,8 @@ function renderTraining({preserveReport = false} = {}) {
     <button data-week="${Math.max(1, S.week - 1)}" aria-label="Vorherige Trainingswoche">Zurück</button>
     <button class="active" id="weekJump">Woche ${S.week}</button>
     <button data-week="${Math.min(10000, S.week + 1)}" aria-label="Nächste Trainingswoche">Weiter</button>
-    <button id="deload" class="${S.deload?.[S.week] ? 'active' : ''}">${S.deload?.[S.week] ? 'Deload aktiv' : 'Deload für diese Woche'}</button>`;
+    <button id="deload" aria-pressed="${Boolean(S.deload?.[S.week])}" aria-describedby="deloadInfo" class="${S.deload?.[S.week] ? 'active' : ''}">${S.deload?.[S.week] ? 'Deload aktiv · ausschalten' : 'Deload für diese Woche'}</button>
+    <p id="deloadInfo" class="deload-info"><strong>Was ist ein Deload?</strong> Eine bewusst leichtere Trainingswoche zur Erholung, z. B. nach mehreren intensiven Wochen oder bei hoher Trainingsbelastung. Aktiviert für die ausgewählte Woche: maximal 2 Sätze je Übung und leichtere Gewichtsvorschläge (bei bisherigen Trainingsgewichten ca. 20 % weniger). Eingetragene Gewichte bleiben unverändert. Trainiere sauber und mit deutlich mehr Wiederholungen in Reserve. Erneut tippen schaltet den Deload aus.</p>`;
   $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
 
   const day = D[S.day];

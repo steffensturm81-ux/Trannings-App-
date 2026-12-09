@@ -189,3 +189,7 @@ textarea { min-height: 92px; resize: vertical; }
   .bottom-nav { gap: .15rem; }
   .bottom-nav button { padding-inline: .15rem; }
 }
+
+/* Deload explanation for shared training plan */
+.deload-info { grid-column: 1 / -1; margin: .15rem 0 0; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.deload-info strong { display: block; color: var(--gold-soft); margin-bottom: .2rem; }
