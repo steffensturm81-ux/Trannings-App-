@@ -193,3 +193,20 @@ textarea { min-height: 92px; resize: vertical; }
 /* Deload explanation for shared training plan */
 .deload-info { grid-column: 1 / -1; margin: .15rem 0 0; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .deload-info strong { display: block; color: var(--gold-soft); margin-bottom: .2rem; }
+
+/* V6.2: accessible, collapsible onboarding */
+.quick-guide { margin-top: .85rem; }
+.quick-guide summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 48px; cursor: pointer; list-style: none; }
+.quick-guide summary::-webkit-details-marker { display: none; }
+.quick-guide summary::after { content: '+'; color: var(--gold-soft); font-size: 1.65rem; flex-shrink: 0; }
+.quick-guide[open] summary::after { content: '−'; }
+.quick-guide summary:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 4px; }
+.quick-guide summary span, .quick-guide summary strong, .quick-guide summary small { display: block; }
+.quick-guide summary .card-kicker { margin-bottom: .2rem; }
+.quick-guide summary strong { font-size: 1.1rem; }
+.guide-content { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: 1rem; overflow-wrap: anywhere; }
+.guide-content ol { padding-inline-start: 1.5rem; color: var(--muted); }
+.guide-content li { padding-inline-start: .2rem; margin-bottom: .85rem; }
+.guide-content li::marker { color: var(--gold-soft); font-weight: 800; }
+.guide-content li strong { color: var(--text); }
+.guide-content h3 { margin-top: 1rem; }
