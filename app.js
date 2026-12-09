@@ -103,9 +103,9 @@ function exerciseFigure(name) {
     if (equipment.includes('dip')) gear += `<path d="M${offset + 30} 74h45v36"/>`;
     if (equipment.includes('press')) gear += `<path d="M${offset + 70} 45l25 22 M${offset + 8} 75l35 25"/>`;
     if (equipment.includes('sled')) gear += `<path d="M${offset + 92} 59v51h-25"/>`;
-    if (equipment.includes('weight') || equipment.includes('ball')) gear += `<circle cx="${point(6)[0]}" cy="${point(6)[1]}" r="5" fill="#e8b63e"/>`;
-    return `<g><text x="${offset + 50}" y="10" text-anchor="middle" fill="#aaa79f" stroke="none" font-size="9">${index ? 'ENDE' : 'START'}</text><g stroke="#74664a" stroke-width="2">${gear}<path d="M${offset} 110h100"/></g><g stroke="#f5d77b" stroke-width="3.5">${line(1, 2) + line(2, 3) + line(3, 4) + line(1, 5) + line(5, 6) + (pose.length > 14 ? line(2, 7) + line(7, 8) : '')}<circle cx="${point(0)[0]}" cy="${point(0)[1]}" r="6"/></g></g>`;
-  }).join('')}<path d="M116 58h8l-3 -3m3 3l-3 3" stroke="#e8b63e"/></svg>`;
+    if (equipment.includes('weight') || equipment.includes('ball')) gear += `<circle cx="${point(6)[0]}" cy="${point(6)[1]}" r="5" fill="#c99a2e"/>`;
+    return `<g><text x="${offset + 50}" y="10" text-anchor="middle" fill="#aaa79f" stroke="none" font-size="9">${index ? 'ENDE' : 'START'}</text><g stroke="#74664a" stroke-width="2">${gear}<path d="M${offset} 110h100"/></g><g stroke="#e7c15a" stroke-width="3.5">${line(1, 2) + line(2, 3) + line(3, 4) + line(1, 5) + line(5, 6) + (pose.length > 14 ? line(2, 7) + line(7, 8) : '')}<circle cx="${point(0)[0]}" cy="${point(0)[1]}" r="6"/></g></g>`;
+  }).join('')}<path d="M116 58h8l-3 -3m3 3l-3 3" stroke="#c99a2e"/></svg>`;
 }
 
 function techniqueLink(name) {
