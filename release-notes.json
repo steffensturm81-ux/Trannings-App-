@@ -1,8 +1,8 @@
 {
-  "version": "6.13",
+  "version": "6.14",
   "changes": [
-    "Optionaler Cardio-Reiter unter Setup → Zusatzmodule.",
-    "Acht Trainingsarten mit Grundlagen-, Regenerations-, Intervall- und Sprintvorlagen, Timer und separatem Verlauf.",
-    "Cardio-Daten im bestehenden Backup; Krafttrainingsplan unverändert."
+    "Einmaliger Starthinweis zur privaten Entwicklung, Qualifikation, Trainingssicherheit und KI-Unterstützung.",
+    "Nutzungs- und Datenschutzhinweise dauerhaft unter Setup und über die Fußzeile erreichbar.",
+    "Trainingsdaten und Trainingspläne unverändert."
   ]
 }

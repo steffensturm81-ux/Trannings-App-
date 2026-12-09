@@ -998,3 +998,22 @@ function initUpdates() {
   setInterval(refresh, 1000);
 }
 initUpdates();
+
+/* V6.14: locally acknowledged usage information, independent of training backups. */
+const usageNotice = $('#usageNotice');
+const usageKey = 'gridiron-usage-notice-v1';
+function openUsageNotice() {
+  if (usageNotice.open) return;
+  if (typeof usageNotice.showModal === 'function') usageNotice.showModal();
+  else usageNotice.setAttribute('open','');
+}
+usageNotice.addEventListener('cancel', event => event.preventDefault());
+$('#ackUsage').onclick = () => {
+  try { localStorage.setItem(usageKey, 'seen'); } catch { /* Show again on next launch if storage is unavailable. */ }
+  if (typeof usageNotice.close === 'function') usageNotice.close();
+  else usageNotice.removeAttribute('open');
+};
+$('#reviewNotice').onclick = openUsageNotice;
+$('#legalLink').addEventListener('click', () => requestAnimationFrame(() => $('#legalInfo').scrollIntoView({block:'start'})));
+try { if (localStorage.getItem(usageKey) !== 'seen') openUsageNotice(); }
+catch { openUsageNotice(); }

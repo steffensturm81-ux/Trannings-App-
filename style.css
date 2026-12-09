@@ -287,3 +287,14 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .cardio-clock { display:grid; text-align:center; gap:.3rem; padding:1rem; border:1px solid var(--line); border-radius:12px; }
 .cardio-clock strong { font-size:2.5rem; color:var(--gold-soft); font-variant-numeric:tabular-nums; }
 .cardio-form { display:grid; gap:.75rem; } .cardio-form label { display:grid; gap:.3rem; } .cardio-form input,.cardio-form select { width:100%; min-width:0; } .cardio-entry { border-top:1px solid var(--line); padding:.75rem 0; } #cardio [hidden] { display:none !important; }
+
+/* V6.14: responsive usage notice */
+.legal-footer { display:grid; justify-items:center; gap:.3rem; padding:1rem 0; text-align:center; }
+.legal-footer button { font-size:.8rem; color:var(--gold-soft); background:transparent; border:0; min-height:44px; }
+.legal-footer small { color:var(--muted); }
+#usageNotice { box-sizing:border-box; width:min(94vw,560px); max-height:85vh; max-height:85dvh; overflow:auto; background:#16171b; color:#f3f3f3; border:1px solid var(--gold); border-radius:16px; padding:0; }
+#usageNotice::backdrop { background:rgba(0,0,0,.78); }
+.usage-inner { padding:1rem; line-height:1.55; }
+.usage-inner p { margin:.65rem 0; }
+.usage-inner button { width:100%; min-height:48px; margin-top:.75rem; }
+#legalInfo a,#usageNotice a { color:var(--gold-soft); overflow-wrap:anywhere; }
