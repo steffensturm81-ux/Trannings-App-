@@ -1,8 +1,7 @@
 {
-  "version": "6.14",
+  "version": "6.15",
   "changes": [
-    "Einmaliger Starthinweis zur privaten Entwicklung, Qualifikation, Trainingssicherheit und KI-Unterstützung.",
-    "Nutzungs- und Datenschutzhinweise dauerhaft unter Setup und über die Fußzeile erreichbar.",
-    "Trainingsdaten und Trainingspläne unverändert."
+    "Impressum mit Anbieteranschrift und E-Mail ergänzt.",
+    "Kontakt des Verantwortlichen in den Datenschutzhinweisen und direkter Zugang über die Fußzeile."
   ]
 }
