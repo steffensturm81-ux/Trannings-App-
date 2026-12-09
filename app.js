@@ -1017,3 +1017,28 @@ $('#reviewNotice').onclick = openUsageNotice;
 $('#legalLink').addEventListener('click', () => requestAnimationFrame(() => { $('#imprint').open = true; $('#legalInfo').scrollIntoView({block:'start'}); }));
 try { if (localStorage.getItem(usageKey) !== 'seen') openUsageNotice(); }
 catch { openUsageNotice(); }
+
+/* Explicit, local-only reset. No reset occurs during installation. */
+$('#deleteLocalTraining').onclick = () => {
+  if (S.running || S.cardioRunning || restEnd > Date.now()) { alert('Bitte beende zuerst die laufende Einheit oder Satzpause.'); return; }
+  if (!confirm('Alle lokalen Kraft- und Cardio-Trainingsdaten und Einstellungen zurücksetzen? Exportiere vorher ein Backup.')) return;
+  if (prompt('Zum endgültigen Zurücksetzen bitte LÖSCHEN eingeben:') !== 'LÖSCHEN') return;
+  const clean = defaultState();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(clean)); }
+  catch { alert('Zurücksetzen fehlgeschlagen. Es wurden keine Änderungen im Arbeitsspeicher vorgenommen.'); return; }
+  S = clean;
+  warmupOpen.clear();
+  hideReport();
+  $('#cardioForm').reset();
+  $('#cardioStage').textContent = 'Bereit';
+  $('#cardioClock').textContent = '0:00';
+  $('#cardioElapsed').textContent = '';
+  $('#cardioStatus').textContent = '';
+  syncRestFromState();
+  syncSettings();
+  renderMaxes();
+  renderTraining();
+  renderCardio();
+  updateHome();
+  $('#storageStatus').textContent = 'Lokale Trainingsdaten und Einstellungen zurückgesetzt.';
+};

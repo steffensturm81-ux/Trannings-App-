@@ -1,7 +1,6 @@
 {
-  "version": "6.15",
+  "version": "6.16",
   "changes": [
-    "Impressum mit Anbieteranschrift und E-Mail ergänzt.",
-    "Kontakt des Verantwortlichen in den Datenschutzhinweisen und direkter Zugang über die Fußzeile."
+    "Datenschutzhinweise ergänzt."
   ]
 }
