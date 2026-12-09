@@ -30,12 +30,13 @@
   <header class="topbar">
     <button class="brand" data-view="home" aria-label="GRIDIRON Startseite öffnen">
       <img src="gridiron-preview.jpg" width="46" height="46" alt="">
-      <span><strong>GRIDIRON</strong><small>RB Performance</small></span>
+      <span><strong>GRIDIRON</strong><small>RB Performance · V6.4</small></span>
     </button>
     <span class="week-chip">Woche <b id="headerWeek">1</b></span>
   </header>
 
   <main>
+    <aside id="updateBanner" class="card update-banner" hidden aria-live="polite"><strong>Neues Update verfügbar</strong><p id="updateBannerText">Deine Trainingsdaten bleiben erhalten.</p><button id="applyUpdate" class="primary">Jetzt aktualisieren</button></aside>
     <section id="home">
       <div class="hero">
         <div class="hero-copy">
@@ -48,7 +49,7 @@
       </div>
 
       <details class="card quick-guide">
-        <summary><span><span class="card-kicker">GET STARTED · V6.2</span><strong>So funktioniert GRIDIRON</strong><small>Erste Schritte für dein Training</small></span></summary>
+        <summary><span><span class="card-kicker">GET STARTED</span><strong>So funktioniert GRIDIRON</strong><small>Erste Schritte für dein Training</small></span></summary>
         <div class="guide-content">
           <p>Vier Kraft- und Power-Einheiten pro Woche für die Football-Off-Season, mit Fokus auf Running Backs. Passe Belastung und Trainingstage an dein Leistungsniveau und das Mannschaftstraining an.</p>
           <ol>
@@ -59,8 +60,8 @@
             <li><strong>Training abschließen.</strong> Tippe auf „Training beenden“. Der Post Game Report zeigt Dauer, Sätze, Wiederholungen, protokollierte Last und geschätzte aktive Kalorien. Du kannst die Intensität anpassen und die Kalorien oder den Bericht für YAZIO kopieren. Die Übernahme in YAZIO erfolgt manuell.</li>
             <li><strong>Fortschritt verfolgen.</strong> Unter Verlauf findest du deine abgeschlossenen Einheiten, Gewichtsentwicklung und gespeicherten Reports. Wechsle zur nächsten Woche, wenn du deinen Wochenplan abgeschlossen hast.</li>
           </ol>
-          <h3>Auf dem iPhone &amp; offline</h3>
-          <p>Öffne den App-Link in Safari, tippe auf Teilen und wähle „Zum Home-Bildschirm“. Nach einem vollständigen Online-Aufruf und erfolgreichem Offline-Cache kannst du auch ohne Internet trainieren. Externe Technikvideos benötigen Internet.</p>
+          <h3>Auf dem iPhone, Android &amp; offline</h3>
+          <p>Öffne den App-Link in Safari, tippe auf Teilen und wähle „Zum Home-Bildschirm“. Unter Android öffne den Link in Chrome und wähle im Menü „App installieren“ oder „Zum Startbildschirm hinzufügen“. Updates findest du unter Setup. Nach einem vollständigen Online-Aufruf und erfolgreichem Offline-Cache kannst du auch ohne Internet trainieren. Externe Technikvideos benötigen Internet.</p>
           <h3>Deine Daten bleiben bei dir</h3>
           <p>Kein Konto nötig. Trainingsdaten werden lokal im jeweiligen Browser bzw. in der Web-App gespeichert, nicht mit Teamkollegen geteilt und nicht automatisch zwischen Geräten synchronisiert. Exportiere regelmäßig unter Setup ein Backup. Importiere es bei einem Gerätewechsel; ein Import ersetzt die vorhandenen Daten.</p>
           <div class="button-row"><button data-view="settings">Setup öffnen</button><button class="primary" data-view="train">Zum Training</button></div>
@@ -135,6 +136,11 @@
     <section id="settings" hidden>
       <div class="section-heading"><div><p class="eyebrow">EINSTELLUNGEN</p><h1>Deine App</h1></div></div>
 
+      <article class="card settings-card">
+        <div><h2>App-Version V6.4</h2><p>Updates werden ohne Neuinstallation geladen. Beende vorher dein Training.</p></div>
+        <button id="checkUpdate">Nach Updates suchen</button>
+        <p id="updateStatus" role="status">Update-Suche wird vorbereitet.</p>
+      </article>
       <article class="card settings-card">
         <div><h2>Ton &amp; Ansagen</h2><p>Signalton und deutsche Sprachansagen für Training und Satzpausen.</p></div>
         <label class="switch-row"><span>Ton aktiv</span><input id="soundEnabled" type="checkbox" role="switch" checked></label>

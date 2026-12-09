@@ -1,4 +1,4 @@
-const CACHE = 'gridiron-v6-3-compact-training';
+const CACHE = 'gridiron-v6-4-update-manager';
 const ASSETS = ['./', './index.html', './style.css', './data.js', './app.js', './app.webmanifest', './gridiron-preview.jpg'];
 const SHELL = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
@@ -8,6 +8,10 @@ self.addEventListener('install', event => {
     await cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache: 'reload'})));
     // Let existing workout tabs finish before activating a new app version.
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', event => {

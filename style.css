@@ -223,3 +223,10 @@ textarea { min-height: 92px; resize: vertical; }
 .warmup-menu.warmup-complete summary { color: var(--success); }
 .warmup-menu summary:focus-visible, .deload-info summary:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
 .warmup-menu .warm-list { border-top: 1px solid var(--line); margin-top: .5rem; }
+
+/* V6.4 update manager */
+.update-banner { margin-bottom: .85rem; border-color: var(--gold); }
+.update-banner strong { color: var(--gold-soft); }
+.update-banner p { margin: .4rem 0; }
+.update-banner button { width: 100%; }
+button:disabled { opacity: .55; cursor: not-allowed; }

@@ -732,6 +732,109 @@ renderTraining();
 setView('home');
 setInterval(updateTimers, 250);
 
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).catch(error => console.warn('Offline-Modus:', error));
+// V6.4: explicit activation, no automatic reload during a workout.
+function initUpdates() {
+  const status = $('#updateStatus');
+  const check = $('#checkUpdate');
+  const banner = $('#updateBanner');
+  const apply = $('#applyUpdate');
+  let registration;
+  let checking = false;
+  let applying = false;
+  let lastCheck = 0;
+  let controllerChanged = false;
+  const safe = () => !S.running && restEnd <= Date.now();
+  function refresh() {
+    const waiting = registration?.waiting;
+    banner.hidden = !waiting && !controllerChanged;
+    apply.disabled = applying || !safe();
+    $('#updateBannerText').textContent = !safe()
+      ? 'Beende zuerst dein Training und die Satzpause.'
+      : 'Deine lokal gespeicherten Trainingsdaten bleiben erhalten.';
+    apply.textContent = applying ? 'Aktualisiere …' : 'Jetzt aktualisieren';
+    if (waiting && !applying) status.textContent = 'Neues Update verfügbar.';
+  }
+  async function search(manual = false) {
+    if (!registration || checking || applying) return;
+    if (!manual && Date.now() - lastCheck < 60000) return;
+    checking = true;
+    check.disabled = true;
+    lastCheck = Date.now();
+    status.textContent = 'Suche nach Updates …';
+    try {
+      await registration.update();
+      status.textContent = registration.waiting || controllerChanged
+        ? 'Neues Update verfügbar.'
+        : registration.installing ? 'Update wird vorbereitet …' : 'Kein neues Update gefunden.';
+    } catch {
+      status.textContent = 'Update-Suche nicht möglich. Prüfe deine Internetverbindung.';
+    } finally {
+      checking = false;
+      check.disabled = false;
+      refresh();
+    }
+  }
+  function persistBeforeReload() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
+      return true;
+    } catch {
+      status.textContent = 'Speichern fehlgeschlagen. Bitte zuerst Backup exportieren.';
+      $('#updateBannerText').textContent = status.textContent;
+      return false;
+    }
+  }
+  check.onclick = () => void search(true);
+  apply.onclick = () => {
+    if (!safe() || applying || !persistBeforeReload()) return;
+    if (controllerChanged) { location.reload(); return; }
+    if (!registration?.waiting) return;
+    applying = true;
+    refresh();
+    registration.waiting.postMessage({type: 'ACTIVATE_UPDATE'});
+    setTimeout(() => {
+      if (!controllerChanged) {
+        applying = false;
+        refresh();
+        status.textContent = 'Aktivierung noch nicht bestätigt. Bitte erneut versuchen.';
+      }
+    }, 15000);
+  };
+  if (!('serviceWorker' in navigator) || !window.isSecureContext) {
+    status.textContent = 'Offline-Modus und Updates werden in diesem Browser nicht unterstützt.';
+    check.disabled = true;
+    return;
+  }
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    controllerChanged = true;
+    if (applying && safe() && persistBeforeReload()) { location.reload(); return; }
+    applying = false;
+    refresh();
+  });
+  navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'}).then(reg => {
+    registration = reg;
+    function observe(worker) {
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' || worker.state === 'activated') refresh();
+        if (worker.state === 'redundant' && !reg.waiting) status.textContent = 'Update konnte nicht vorbereitet werden.';
+      });
+    }
+    reg.addEventListener('updatefound', () => observe(reg.installing));
+    observe(reg.installing);
+    status.textContent = 'Update-Suche bereit.';
+    refresh();
+    void search();
+  }).catch(() => {
+    status.textContent = 'Offline-Modus konnte nicht gestartet werden.';
+    check.disabled = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { refresh(); void search(); }
+  });
+  window.addEventListener('online', () => void search(true));
+  setInterval(refresh, 1000);
 }
+initUpdates();
