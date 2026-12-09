@@ -230,3 +230,10 @@ textarea { min-height: 92px; resize: vertical; }
 .update-banner p { margin: .4rem 0; }
 .update-banner button { width: 100%; }
 button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* V6.7 release notes */
+.release-notes { border-top: 1px solid var(--line); margin-block: .5rem; padding-top: .35rem; }
+.release-notes summary { cursor: pointer; min-height: 44px; padding-block: .65rem; color: var(--gold-soft); font-weight: 750; }
+.release-notes summary:focus-visible { outline: 3px solid var(--gold-soft); outline-offset: 3px; }
+.release-notes h3 { margin-top: .8rem; color: var(--gold-soft); font-size: 1rem; }
+.release-notes ul { margin: .35rem 0 .8rem; padding-inline-start: 1.3rem; color: var(--muted); overflow-wrap: anywhere; }

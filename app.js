@@ -743,9 +743,28 @@ function initUpdates() {
   let applying = false;
   let lastCheck = 0;
   let controllerChanged = false;
+  let notesWorker = null;
+  async function loadUpcomingNotes(worker) {
+    notesWorker = worker;
+    $('#upcomingNotes').hidden = true;
+    try {
+      const response = await fetch('./release-notes.json', {cache: 'no-store'});
+      if (!response.ok) return;
+      const notes = await response.json();
+      if (registration?.waiting !== worker || notesWorker !== worker || typeof notes.version !== 'string' || !Array.isArray(notes.changes)) return;
+      $('#upcomingVersion').textContent = 'Aktuell veröffentlichte Hinweise: V' + notes.version;
+      const list = $('#upcomingChanges');
+      list.replaceChildren(...notes.changes.filter(x => typeof x === 'string').map(change => {
+        const li = document.createElement('li'); li.textContent = change; return li;
+      }));
+      $('#upcomingNotes').hidden = !list.children.length;
+    } catch { /* Offline updates remain usable without release notes. */ }
+  }
   const safe = () => !S.running && restEnd <= Date.now();
   function refresh() {
     const waiting = registration?.waiting;
+    if (waiting && waiting !== notesWorker) void loadUpcomingNotes(waiting);
+    if (!waiting) { notesWorker = null; $('#upcomingNotes').hidden = true; }
     banner.hidden = !waiting && !controllerChanged;
     apply.disabled = applying || !safe();
     $('#updateBannerText').textContent = !safe()
@@ -763,6 +782,7 @@ function initUpdates() {
     status.textContent = 'Suche nach Updates …';
     try {
       await registration.update();
+      if (manual && registration.waiting) void loadUpcomingNotes(registration.waiting);
       status.textContent = registration.waiting || controllerChanged
         ? 'Neues Update verfügbar.'
         : registration.installing ? 'Update wird vorbereitet …' : 'Kein neues Update gefunden.';

@@ -1,0 +1,7 @@
+{
+  "version": "6.7",
+  "changes": [
+    "Aufklappbarer Versionsverlauf unter Setup.",
+    "Änderungen neuer Updates vor der Installation anzeigen, sofern online verfügbar."
+  ]
+}
