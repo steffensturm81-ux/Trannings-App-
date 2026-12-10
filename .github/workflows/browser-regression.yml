@@ -19,8 +19,13 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
-      - run: npx playwright install --with-deps chromium webkit
+      - name: Install browsers
+        id: install_browsers
+        run: npx playwright install --with-deps chromium webkit
       - run: npx playwright test
+      - name: Repeat iPhone risk scenarios 10 times each (no retries)
+        if: ${{ !cancelled() && steps.install_browsers.outcome == 'success' }}
+        run: npx playwright test --project=iphone-webkit --grep 'running session survives knowledge navigation|no weight means no calorie estimate until weight is entered|offline app shell and saved progress survive reload' --repeat-each=10 --workers=1 --retries=0 --output=test-results/iphone-repeat --reporter=list
       - name: Audit external knowledge sources
         if: always()
         run: node tests/check-source-links.cjs

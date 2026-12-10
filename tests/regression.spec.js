@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {state,diagnostics,startSession}=require('./qa-diagnostics.cjs');
 const nav = (page, view) => page.locator('.bottom-nav [data-view="'+view+'"]');
 test.beforeEach(async ({page}) => {
   await page.goto('/');
@@ -69,10 +70,19 @@ test('warm-up completes and collapses',async ({page})=>{
   await expect(page.locator('#warmupMenu')).toHaveJSProperty('open',false);
 });
 test('running session survives knowledge navigation',async ({page})=>{
-  await page.locator('#session').click();
-  await page.locator('#warm-0').check();
-  await (await explanation(page)).locator('[data-warmup-knowledge]').click();
-  await nav(page,'train').click();
-  await expect(page.locator('#warm-0')).toBeChecked();
-  await expect(page.locator('#session')).not.toHaveText('Training starten');
+  const diag=await diagnostics(page);
+  try {
+    const running=await startSession(page,diag);
+    await page.locator('#warm-0').check();
+    await (await explanation(page)).locator('[data-warmup-knowledge]').click();
+    await expect(page.locator('#home')).toBeVisible();
+    await diag.mark('knowledge-open');
+    expect((await state(page)).running,'session state on home').toEqual(running);
+    await nav(page,'train').click();
+    await expect(page.locator('#train')).toBeVisible();
+    await expect(page.locator('#warm-0')).toBeChecked();
+    await expect(page.locator('#session')).toHaveText('Training beenden');
+    expect((await state(page)).running,'session state after return').toEqual(running);
+    await diag.mark('training-return');
+  } finally {await diag.finish();}
 });

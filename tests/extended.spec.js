@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const nav = (page, view) => page.locator('.bottom-nav [data-view="'+view+'"]');
-const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('rb-plan-v1') || '{}'));
+const {state,diagnostics,startSession}=require('./qa-diagnostics.cjs');
 async function openApp(page) {
   await page.goto('/');
   const ack = page.locator('#ackUsage');
@@ -112,16 +112,32 @@ test('strength and rest timers persist and report has correct kcal and volume', 
 });
 
 test('no weight means no calorie estimate until weight is entered', async ({page}) => {
-  await nav(page,'train').click();
-  await page.locator('#session').click();
-  await completeSet(page);
-  await page.locator('#session').click();
-  await expect(page.locator('#kcal')).toHaveText('Keine Kalorienschätzung');
-  await expect(page.locator('#copyKcal')).toBeDisabled();
-  await page.locator('#reportMass').fill('90');
-  await page.locator('#saveReportMass').click();
-  await expect(page.locator('#copyKcal')).toBeEnabled();
-  expect((await state(page)).sessions[0].report.mass).toBe(90);
+  const diag=await diagnostics(page);
+  try {
+    await nav(page,'train').click();
+    const running=await startSession(page,diag);
+    await completeSet(page);
+    const checkbox=page.locator('#work article').nth(1).locator('.set').nth(1).locator('[data-f=d]');
+    const key=await checkbox.getAttribute('data-k');
+    await expect(checkbox).toBeChecked();
+    await expect.poll(async()=> (await state(page)).log[key]?.d,'completed set must persist').toBe(true);
+    const logged=(await state(page)).log[key];
+    expect(Number(logged.w)).toBe(50);
+    expect(Number(logged.r)).toBe(8);
+    expect((await state(page)).running).toEqual(running);
+    await diag.mark('set-saved-before-stop');
+    await page.locator('#session').click();
+    await expect.poll(async()=> (await state(page)).sessions?.length,'session end must persist a report').toBe(1);
+    expect((await state(page)).running).toBeFalsy();
+    await expect(page.locator('#report')).toBeVisible();
+    await diag.mark('report-created');
+    await expect(page.locator('#kcal')).toHaveText('Keine Kalorienschätzung');
+    await expect(page.locator('#copyKcal')).toBeDisabled();
+    await page.locator('#reportMass').fill('90');
+    await page.locator('#saveReportMass').click();
+    await expect(page.locator('#copyKcal')).toBeEnabled();
+    expect((await state(page)).sessions[0].report.mass).toBe(90);
+  } finally {await diag.finish();}
 });
 
 test('backup download, restore and invalid backup rejection', async ({page}) => {
