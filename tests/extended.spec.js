@@ -78,6 +78,9 @@ test('strength and rest timers persist and report has correct kcal and volume', 
   await page.locator('#session').click();
   await completeSet(page);
   await expect(page.locator('#restDock')).toBeVisible();
+  const timerAtStart=await page.locator('#restTime').textContent();
+  await expect(page.locator('#restTime')).not.toHaveText(timerAtStart,{timeout:5000});
+  await expect(page.locator('#sessionTime')).not.toHaveText('0:00',{timeout:5000});
   const before=await state(page);
   await nav(page,'home').click();
   await page.reload();
@@ -147,13 +150,34 @@ test('backup download, restore and invalid backup rejection', async ({page}) => 
   await expect(page.locator('#warm-0')).toBeChecked();
 });
 
-test('offline app shell and saved progress survive reload', async ({page,context}) => {
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
-  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
-  await nav(page,'train').click();
-  await page.locator('#warm-0').check();
-  await context.setOffline(true);
-  try {
+test('offline app shell and saved progress survive reload', async ({page,context,browserName}) => {
+  // WebKit's setOffline+reload can fail inside the automation engine.
+  // A separate real local origin allows us to simulate network loss at the server,
+  // without changing production files or intercepting the service worker.
+  const http=require('node:http'), fs=require('node:fs'), path=require('node:path');
+  let disconnected=false;
+  const files=['index.html','app.js','data.js','style.css','sw.js','app.webmanifest','gridiron-preview.jpg','release-notes.json'];
+  const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg'};
+  const server=http.createServer((req,res)=>{
+    if(disconnected){req.socket.destroy();return;}
+    const pathname=new URL(req.url,'http://localhost').pathname;
+    const name=pathname==='/'?'index.html':pathname.slice(1);
+    if(!files.includes(name)){res.writeHead(404);res.end();return;}
+    res.writeHead(200,{'Content-Type':mime[path.extname(name)],'Cache-Control':'no-store'});
+    res.end(fs.readFileSync(name));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    await page.locator('#ackUsage').click();
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await nav(page,'train').click();
+    await page.locator('#warm-0').check();
+    disconnected=true;
+    if(browserName!=='webkit') await context.setOffline(true);
+    // Verify that an uncached request truly cannot reach the origin.
+    expect(await page.evaluate(()=>fetch('/qa-uncached-probe',{cache:'no-store'}).then(()=>false,()=>true))).toBe(true);
     await page.reload();
     await nav(page,'train').click();
     await expect(page.locator('#warm-0')).toBeChecked();
@@ -161,7 +185,7 @@ test('offline app shell and saved progress survive reload', async ({page,context
     await page.locator('#trainingKnowledge > summary').click();
     await page.locator('#knowledgeWarmup > summary').click();
     await expect(page.locator('#knowledgeWarmup')).toContainText('Trainingsvorbereitung');
-  } finally { await context.setOffline(false); }
+  } finally {await context.setOffline(false);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
 
 test('manual update check completes without deleting local progress', async ({page}) => {
