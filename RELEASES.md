@@ -12,3 +12,9 @@ Keep training features visible independently of release notices. Put new optiona
 - BUG-006/007: Cardio wake lock and stage announcements (foreground; browser limits apply).
 - BUG-008/010: no calorie estimate without logged strength sets and individual mass; historical mass retained.
 - Storage key and data.js unchanged. Device and offline deployment tests remain necessary.
+
+## V6.22 – Technical protection
+- Proprietary rights notice limited to actual rights; third-party and statutory rights remain intact.
+- HTML noindex/nofollow and TDM reservation signal (TDMRep community report, not a crawler block or legal guarantee); no project-path robots.txt. OG metadata and manifest unchanged.
+- Ignore local secrets, private backups, dependency caches and test output. Ignore rules are not retroactive. Keep confidential material out of all public branches and history.
+- No changes to training logic, storage, exercise IDs or build process. Review rights provenance before wider distribution.
