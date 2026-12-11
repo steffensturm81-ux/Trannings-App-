@@ -1,0 +1,58 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+id_ecdsa
+/secrets/
+/credentials/
+/backend/secrets/
+/backend/credentials/
+/backend/.local/
+/database/.local/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+# Local training backups (keep synthetic test fixtures elsewhere)
+/backups/
+/local-data/
+/private/
+# Dependencies and generated caches
+node_modules/
+.cache/
+.npm/
+.parcel-cache/
+.vite/
+__pycache__/
+.venv/
+# Browser test output
+/playwright-report/
+/test-results/
+/playwright/.cache/
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*~
+/tmp/
+/temp/
+# Local developer settings and OS artifacts
+.vscode/settings.json
+.vscode/.ropeproject/
+.idea/workspace.xml
+.DS_Store
+Thumbs.db
+Desktop.ini
