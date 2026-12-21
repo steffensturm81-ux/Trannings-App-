@@ -182,7 +182,7 @@ function renderTraining({preserveReport = false} = {}) {
   $('#quickSeasonPhase').value = S.phase;
   $('#phaseSummary').textContent = guidance.title;
   $('#phaseSummary').classList.toggle('deload-recommended', guidance.recommend);
-  $('#hint').textContent = guidance.text;
+  $('#hint').textContent = guidance.text + ' Schnellkraft: Bewegungsgeschwindigkeit und Technik gehen vor Ermüdung. Satz beenden, sobald Geschwindigkeit oder Technik nachlassen; kein Muskelversagen.';
   $('#hint').classList.toggle('deload-recommended', guidance.recommend);
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
@@ -196,13 +196,16 @@ function renderTraining({preserveReport = false} = {}) {
   const warmDone = warmup.filter((_, index) => readLog(currentPrefix() + '|w' + index).d).length;
   const warmOpen = warmupOpen.get(currentPrefix()) ?? (warmDone < warmup.length);
   html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list"><details class="warmup-explanation release-notes"><summary>Warum dieses Warm-up?</summary><div class="warmup-explanation-body"><strong>Gezielte Vorbereitung statt nur Cardio</strong><p>${escapeHtml(warmFocus)}</p><p>Das gezielte Aufwärmen unterstützt Beweglichkeit, Muskelaktivierung und Leistungsbereitschaft. Geeignete Aufwärmprogramme können das Verletzungsrisiko senken, garantieren aber keine Verletzungsfreiheit.</p><strong>Optional: allgemeines Aufwärmen</strong><p>5–10 Minuten lockeres Laufband, Fahrrad oder Rudern können die Körpertemperatur erhöhen, ersetzen aber nicht die gezielte Vorbereitung. Vor schweren Kraftsätzen zusätzlich mit leichteren Vorbereitungssätzen beginnen. Intensives Cardio besser separat einplanen.</p><button type="button" class="warmup-knowledge-link" data-warmup-knowledge>Mehr dazu · Trainingswissen &amp; Quellen</button></div></details>`;
-  warmup.forEach((exercise, index) => {
+  const warmupOrder = warmup === upper ? UPPER_WARMUP_DISPLAY_ORDER : warmup.map((_, index) => index);
+  warmupOrder.forEach(index => {
+    const exercise = warmup[index];
     const key = currentPrefix() + '|w' + index;
     html += `<div class="warm"><input id="warm-${index}" type="checkbox" data-k="${key}" data-f="d" ${readLog(key).d ? 'checked' : ''}><label class="warm-copy" for="warm-${index}"><strong>${escapeHtml(exercise[0])}</strong><br><small>${escapeHtml(exercise[1])}</small>${exerciseFigure(exercise[0])}</label>${techniqueLink(exercise[0])}</div>`;
   });
   html += '</div></details><h2>Workout</h2>';
 
-  day.e.forEach((exercise, exerciseIndex) => {
+  EXERCISE_DISPLAY_ORDER[S.day].forEach(exerciseIndex => {
+    const exercise = day.e[exerciseIndex];
     const setCount = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
     html += `<article><div class="flex spread exercise-head"><div><h3>${escapeHtml(exercise[0])}</h3><p class="muted">${setCount} × ${escapeHtml(exercise[2])} · ${exercise[3]} s Pause</p></div>${techniqueLink(exercise[0])}</div>${exerciseFigure(exercise[0])}${exercise[5] ? `<p>${escapeHtml(exercise[5])}</p>` : ''}<div class="set muted"><small>Satz</small><small>Gewicht</small><small>Wdh / Zeit / m</small></div>`;
     for (let setIndex = 0; setIndex < setCount; setIndex++) {
