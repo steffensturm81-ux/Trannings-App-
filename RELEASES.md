@@ -18,3 +18,9 @@ Keep training features visible independently of release notices. Put new optiona
 - HTML noindex/nofollow and TDM reservation signal (TDMRep community report, not a crawler block or legal guarantee); no project-path robots.txt. OG metadata and manifest unchanged.
 - Ignore local secrets, private backups, dependency caches and test output. Ignore rules are not retroactive. Keep confidential material out of all public branches and history.
 - No changes to training logic, storage, exercise IDs or build process. Review rights provenance before wider distribution.
+
+## V6.23 – Trainingsplanoptimierung (Kandidat, nicht veröffentlicht)
+- Sportlich freigegeben am 21.12.2026 in Chat 02 – Trainingsplan & Übungen: Reihenfolge, Satzpausen, Oberkörper-Warm-up und Schnellkraft-Hinweise.
+- Separate Anzeigeindizes; die Reihenfolge der ursprünglichen Arrays, Satz-/Wiederholungszahlen, Übungsauswahl und v2-Kennzeichnungen bleiben unverändert. `rb-plan-v1` bleibt unverändert; keine Migration.
+- Unterkörper-Warm-up unverändert, keine PRO-Positionspläne.
+- Regression: 30 Übungsidentitäten, 97 Arbeitssätze und 20 Warm-up-Einträge je Normalwoche, V6.22-Backup und PWA-Update, Statistiken/Historie/YAZIO, Deload, neue Satzpausen, Saison und Cardio prüfen. Keine Veröffentlichung ohne erfolgreiche Tests und ausdrückliche Freigabe.

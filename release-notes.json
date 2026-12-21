@@ -1,6 +1,7 @@
 {
-  "version": "6.22",
+  "version": "6.23",
   "changes": [
-    "Technische Sicherheits- und Schutzmaßnahmen optimiert."
+    "Übungsreihenfolge und Satzpausen für alle vier Workouts optimiert.",
+    "Oberkörper-Warm-up neu angeordnet und Schnellkraft-Hinweise präzisiert. Trainingsdaten bleiben zugeordnet."
   ]
 }
