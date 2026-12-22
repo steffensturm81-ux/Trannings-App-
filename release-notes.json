@@ -1,8 +1,1 @@
-{
-  "version": "7.0",
-  "changes": [
-    "Drei saisonabhängige Trainingsprofile mit angepassten Einheiten, Sätzen und Wiederholungen.",
-    "Individuelle Spielwochenplanung für Samstag, Sonntag oder spielfreie Wochen. Mannschaftstraining einstellbar.",
-    "Daten und begonnene Trainingswochen bleiben erhalten."
-  ]
-}
+{"version":"7.01","changes":["Off-Season-Gymtage werden bei Änderungen am Mannschaftstraining automatisch konfliktfrei geplant. Übungen, Satzanzahl und Trainingsdaten bleiben unverändert."]}

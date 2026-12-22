@@ -49,7 +49,31 @@ function seasonalSetCount(phase, exercise, deload) {
 // Recommendations only. A null date means no suitable independent gym day;
 // the athlete may omit the session rather than overriding team or game loads.
 function suggestedGymDays(plan, previousGame='unset') {
-  if(plan.phase==='off') return [0,1,3,5]; // preserve original four-day split
+  if(plan.phase==='off'){
+    // Keep the four workouts and their original slot IDs. Only their calendar labels move.
+    // Unknown games do not restrict Off-Season; confirmed games reserve match/recovery time.
+    const preferred=[0,1,3,5],team=new Set(plan.team);
+    const game=plan.game==='sa'?5:plan.game==='so'?6:null;
+    const available=WEEKDAY_NAMES.map((_,i)=>i).filter(i=>!team.has(i)&&(game===null||i<=game-2));
+    let best=null,score=Infinity;
+    function assign(days,last,cost){
+      const slot=days.length;
+      if(slot===4){
+        if(cost<score){score=cost;best=days.slice();}
+        return;
+      }
+      // A skipped slot is explicit; do not force a conflict when the week is full.
+      for(const day of available){
+        if(day<=last)continue;
+        const upperConsecutive=slot===2&&days[1]!==null&&day-days[1]===1;
+        const threeConsecutive=slot>=2&&days[slot-2]!==null&&days[slot-1]!==null&&day-days[slot-2]===2;
+        assign([...days,day],day,cost+Math.abs(day-preferred[slot])+(upperConsecutive?4:0)+(threeConsecutive?2:0));
+      }
+      assign([...days,null],last,cost+100+(4-slot)*10);
+    }
+    assign([],-1,0);
+    return best;
+  }
   const game=plan.game==='so'?6:plan.game==='none'?null:5;
   const team=new Set(plan.team);
   const available=Array.from({length:7},(_,i)=>i).filter(i=>!team.has(i)&&(game===null||i<=game-2));
