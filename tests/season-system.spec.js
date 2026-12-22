@@ -63,7 +63,7 @@ test('season templates preserve all original identities and exhaustively avoid t
   expect(now("seasonWorkouts({phase:'off'}).flatMap(w=>w.rows).reduce((a,r)=>a+r.exercise[1],0)")).toBe(97);
   expect(now("seasonWorkouts({phase:'in',extra:true}).flatMap(w=>w.rows).reduce((a,r)=>a+r.exercise[1],0)")).toBe(30);
   // 3 profiles × 4 game options × 128 weekday subsets × 4 prior game options.
-  const violations=now(`(()=>{const failures=[];for(const phase of ['off','pre','in'])for(const game of ['unset','none','sa','so'])for(let bits=0;bits<128;bits++)for(const prev of ['unset','none','sa','so']){const team=WEEKDAY_NAMES.map((_,i)=>i).filter(i=>bits&(1<<i));const days=suggestedGymDays({phase,game,team},prev);const chosen=days.filter(x=>x!==null);const g=game==='none'?null:game==='so'?6:5;if(phase==='off'){if(days.join()!=='0,1,3,5')failures.push({phase,game,team,prev,days});continue;}if(days.length!==(phase==='pre'?3:2)||chosen.some(d=>team.includes(d)||g!==null&&d>g-2)||new Set(chosen).size!==chosen.length||phase==='in'&&(days[0]!==null&&(g!==null&&days[0]>g-3||['sa','so'].includes(prev)&&days[0]===0)||days[1]!==null&&days[1]-days[0]<2))failures.push({phase,game,team,prev,days});}return failures})()`);
+  const violations=now(`(()=>{const failures=[];for(const phase of ['off','pre','in'])for(const game of ['unset','none','sa','so'])for(let bits=0;bits<128;bits++)for(const prev of ['unset','none','sa','so']){const team=WEEKDAY_NAMES.map((_,i)=>i).filter(i=>bits&(1<<i));const days=suggestedGymDays({phase,game,team},prev);const chosen=days.filter(x=>x!==null);const g=game==='none'?null:game==='so'?6:5;if(phase==='off'){const limit=['sa','so'].includes(game)?g-2:6;const free=WEEKDAY_NAMES.map((_,i)=>i).filter(i=>!team.includes(i)&&i<=limit);if(days.length!==4||chosen.length!==Math.min(4,free.length)||chosen.some((d,i)=>!free.includes(d)||i>0&&d<=chosen[i-1]))failures.push({phase,game,team,prev,days});if(game==='unset'&&team.join()==='2,4'&&days.join()!=='0,1,3,5')failures.push({phase,game,team,prev,days});continue;}if(days.length!==(phase==='pre'?3:2)||chosen.some(d=>team.includes(d)||g!==null&&d>g-2)||new Set(chosen).size!==chosen.length||phase==='in'&&(days[0]!==null&&(g!==null&&days[0]>g-3||['sa','so'].includes(prev)&&days[0]===0)||days[1]!==null&&days[1]-days[0]<2))failures.push({phase,game,team,prev,days});}return failures})()`);
   expect(violations).toEqual([]);
 });
 
@@ -115,7 +115,7 @@ test('real V6.23 upgrade preserves old selected season data, then logs and backs
     const oldBackup=await backup(page);expect(JSON.parse(oldBackup).log).toEqual(log);
     published=newFiles;await (await setting(page,'checkUpdate')).click();
     await expect(page.locator('#applyUpdate')).toBeEnabled({timeout:20000});await page.locator('#applyUpdate').click();
-    await expect(page.locator('.brand small')).toContainText('V7.0',{timeout:20000});
+    await expect(page.locator('.brand small')).toContainText('V'+JSON.parse(fs.readFileSync('release-notes.json','utf8')).version,{timeout:20000});
     await nav(page,'train').click();await expect(page.locator('[data-day]')).toHaveCount(4);await expect(page.locator('#weekPlanSummary')).toContainText('Off-Season');
     expect((await state(page)).log).toEqual(log);expect((await state(page)).sessions).toEqual(fixture.sessions);
     await restore(page,oldBackup);await nav(page,'train').click();await week(page,2);await expect(page.locator('[data-day]')).toHaveCount(2);
@@ -140,5 +140,93 @@ test('real V6.23 upgrade preserves old selected season data, then logs and backs
     expect((await state(page)).sessions.at(-1).report.volume).toBe(980);
     const confirm=page.waitForEvent('dialog').then(d=>d.accept());await page.locator('#reset').click();await confirm;
     const reset=await state(page);expect(reset.log['2|0|v2-4|0']).toBeUndefined();expect(reset.log['2|in|0|w0']).toBeUndefined();expect(reset.log['2|in|1|w0'].d).toBe(true);expect(reset.log['1|0|2|0']).toEqual(log['1|0|2|0']);expect(reset.sessions).toEqual(fixture.sessions);
+  }finally{if(browserName!=='webkit')await context.setOffline(false);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('team-day edits immediately reschedule Off-Season, Pre-Season and In-Season without moving saved workout data',async({page})=>{
+  test.setTimeout(90000);
+  await open(page);await nav(page,'train').click();await planner(page);
+  const tabs=()=>page.locator('#days [data-day]').evaluateAll(nodes=>nodes.map(e=>({day:e.firstChild.textContent.trim(),name:e.querySelector('small').textContent})));
+  const days=async()=> (await tabs()).map(x=>x.day);
+  const labels=async()=> (await tabs()).map(x=>x.name);
+  const defaultLabels=await labels();
+  expect(await days()).toEqual(['Mo','Di','Do','Sa']);
+  await input(page,'1|0|w0','d').check();
+  await input(page,'1|0|2|0','w').fill('85');
+  const log=(await state(page)).log;
+  // Move Wednesday team practice to Monday. Calendar must move, while IDs stay put.
+  await page.locator('[data-team-day="2"]').uncheck();
+  await page.locator('[data-team-day="0"]').check();
+  const moved=await days();expect(moved).not.toContain('Mo');expect(moved).not.toContain('Fr');expect(moved).not.toEqual(['Mo','Di','Do','Sa']);
+  expect(await labels()).toEqual(defaultLabels);
+  expect((await state(page)).log).toEqual(log);
+  await expect(input(page,'1|0|w0','d')).toBeChecked();
+  await expect(input(page,'1|0|2|0','w')).toHaveValue('85');
+  expect((await page.locator('.season-schedule li').first().innerText()).trim()).toBe('Mo\nMannschaftstraining');
+  await nav(page,'home').click();await expect(page.locator('#homeStatus')).toContainText(moved[0]);await nav(page,'train').click();
+  await page.reload();await nav(page,'train').click();await planner(page);
+  expect(await days()).toEqual(moved);
+  // Deselect the conflicting team day; previously preferred day becomes available again.
+  await page.locator('[data-team-day="0"]').uncheck();
+  expect(await days()).toEqual(['Mo','Di','Do','Sa']);
+  await page.locator('[data-team-day="0"]').check();expect(await days()).toEqual(moved);
+  // Move on and log another week; previous saved planning is stable and read-only.
+  await week(page,2);await profile(page,'pre');await selectGame(page,'none');
+  await page.locator('[data-team-day="0"]').uncheck();await page.locator('[data-team-day="2"]').check();
+  expect(await days()).toEqual(['Mo','Di','Do']);
+  await page.locator('[data-team-day="3"]').check();expect(await days()).not.toContain('Do');
+  await profile(page,'in');await page.locator('[data-team-day="3"]').uncheck();
+  expect(await days()).toEqual(['Di','Do']);
+  await page.locator('[data-team-day="1"]').check();expect(await days()).not.toContain('Di');
+  await page.locator('[data-team-day="3"]').check();expect(await days()).not.toContain('Do');
+  await input(page,'2|in|0|w0','d').check();
+  await week(page,1);await planner(page);expect(await days()).toEqual(moved);
+  await expect(page.locator('[data-team-day="0"]')).toBeDisabled();
+  expect((await state(page)).log['1|0|2|0']).toEqual(log['1|0|2|0']);
+  // Historical V7.0 plan without an added calendar must keep the original weekday mapping.
+  const legacy=await state(page);delete legacy.weekPlans['1'].offGymDays;
+  await page.evaluate(s=>localStorage.setItem('rb-plan-v1',JSON.stringify(s)),legacy);
+  await page.reload();await nav(page,'train').click();expect(await days()).toEqual(['Mo','Di','Do','Sa']);
+  await expect(input(page,'1|0|2|0','w')).toHaveValue('85');
+});
+
+test('published V7.0 update fixes calendar conflicts and preserves mixed and Off-Season records',async({page,context,browserName})=>{
+  test.setTimeout(120000);
+  const commit='f3f2b63bf22b6b793056168b2dbfc203b091fc8f';
+  const publishedBlobs={'app.js':'653a9d47ab367f8b91cbe4c05533545855332112','data.js':'e007cf8d2f7b31286e4d18a2ebed49af063e4ed6','index.html':'ea107616543c514aaf2c5e807bcd88aa56b706b3','style.css':'fcfa8319b5e149e1868e8140474fdb6033f90916','sw.js':'d54c8af5939e0557bdc6572381b00547fa0e6ae3','app.webmanifest':blobs['app.webmanifest'],'gridiron-preview.jpg':blobs['gridiron-preview.jpg'],'release-notes.json':'dd000c1d6eb4209150dfd89a6b67aab0d3f2aa97'};
+  const files=Object.keys(publishedBlobs),oldFiles=Object.fromEntries(files.map(f=>{
+    const b=process.env.GRIDIRON_V70_DIR?fs.readFileSync(path.join(process.env.GRIDIRON_V70_DIR,f)):execFileSync('git',['show',commit+':'+f],{maxBuffer:5*1024*1024});
+    expect(createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex')).toBe(publishedBlobs[f]);return [f,b];
+  })),newFiles=Object.fromEntries(files.map(f=>[f,fs.readFileSync(f)]));
+  const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg'};
+  let published=oldFiles,offline=false;
+  const server=createServer((req,res)=>{if(offline){req.socket.destroy();return;}const f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!published[f]){res.writeHead(404);res.end();return;}res.writeHead(200,{'Content-Type':types[path.extname(f)],'Cache-Control':'no-store'});res.end(published[f]);});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    await open(page,'http://127.0.0.1:'+server.address().port+'/');
+    await expect(page.locator('.brand small')).toHaveText('Football Performance · V7.0');
+    const end=Date.UTC(2026,11,15,12);
+    const log={'1|in|0|w0':{d:true},'1|0|2|0':{w:'80',r:'5',d:true},'2|0|w0':{d:true},'2|0|2|0':{w:'85',r:'8',d:true}};
+    const plans={'1':{version:1,phase:'in',game:'none',team:[2,4],extra:false},'2':{version:1,phase:'off',game:'unset',team:[0,4],extra:false}};
+    const fixture={phase:'off',week:2,day:0,log,mx:{},mass:100,sound:false,dur:{'1|in|0':600},sessions:[{key:'1|in|0',start:end-600000,end,seconds:600,report:{sets:1,reps:5,volume:400,mass:100,met:5,recommendedMet:5,density:40,performanceScore:2,kcal:33}}],weekPlans:plans,teamDays:[0,4]};
+    await page.evaluate(s=>localStorage.setItem('rb-plan-v1',JSON.stringify(s)),fixture);
+    await page.reload();await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+    await nav(page,'train').click();await expect(page.locator('#days [data-day="0"]')).toContainText('Mo');
+    const original=await backup(page);
+    published=newFiles;await (await setting(page,'checkUpdate')).click();
+    await expect(page.locator('#applyUpdate')).toBeEnabled({timeout:20000});await page.locator('#applyUpdate').click();
+    await expect(page.locator('.brand small')).toHaveText('Football Performance · V7.01',{timeout:20000});
+    await nav(page,'train').click();
+    const calendar=()=>page.locator('#days [data-day]').evaluateAll(nodes=>nodes.map(e=>e.firstChild.textContent.trim()));
+    expect(await calendar()).not.toContain('Mo');expect(await calendar()).not.toContain('Fr');
+    expect((await state(page)).log).toEqual(log);expect((await state(page)).sessions).toEqual(fixture.sessions);
+    await restore(page,original);await nav(page,'train').click();expect(await calendar()).not.toContain('Mo');
+    await planner(page);await page.locator('[data-team-day="0"]').uncheck();expect(await calendar()).toEqual(['Mo','Di','Do','Sa']);
+    const fixed=await backup(page);expect(JSON.parse(fixed).weekPlans['2'].offGymDays).toEqual([0,1,3,5]);
+    await restore(page,fixed);await nav(page,'train').click();expect(await calendar()).toEqual(['Mo','Di','Do','Sa']);expect((await state(page)).log).toEqual(log);
+    offline=true;if(browserName!=='webkit')await context.setOffline(true);
+    expect(await page.evaluate(()=>fetch('/no-cache-test',{cache:'no-store'}).then(()=>false,()=>true))).toBe(true);
+    await page.reload();await nav(page,'train').click();expect(await calendar()).toEqual(['Mo','Di','Do','Sa']);await expect(input(page,'2|0|2|0','w')).toHaveValue('85');
   }finally{if(browserName!=='webkit')await context.setOffline(false);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });

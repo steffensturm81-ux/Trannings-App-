@@ -35,7 +35,8 @@ function validLogKey(key) {
   return Boolean(parsed&&parsed.phase!=='off');
 }
 const validTeamDays = days => Array.isArray(days)&&days.length<=7&&new Set(days).size===days.length&&days.every(d=>Number.isInteger(d)&&d>=0&&d<=6);
-const validWeekPlan = plan => isRecord(plan)&&plan.version===1&&['off','pre','in'].includes(plan.phase)&&['unset','none','sa','so'].includes(plan.game)&&validTeamDays(plan.team)&&typeof plan.extra==='boolean'&&(!plan.extra||plan.phase==='in');
+const validOffGymDays = days => Array.isArray(days)&&days.length===4&&days.every(d=>d===null||Number.isInteger(d)&&d>=0&&d<=6)&&days.filter(d=>d!==null).every((d,i,all)=>i===0||d>all[i-1]);
+const validWeekPlan = plan => isRecord(plan)&&plan.version===1&&['off','pre','in'].includes(plan.phase)&&['unset','none','sa','so'].includes(plan.game)&&validTeamDays(plan.team)&&typeof plan.extra==='boolean'&&(!plan.extra||plan.phase==='in')&&(plan.offGymDays===undefined||validOffGymDays(plan.offGymDays));
 const finiteNonnegative = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const optional = (value, check) => value === undefined || value === null || check(value);
 const validCardioChoice = (mode, plan) => ['run','treadmill','row','bike','air','step','cross','field'].includes(mode) && (mode === 'field' ? ['speed','repeat'] : ['easy','recovery','interval']).includes(plan);
@@ -102,8 +103,15 @@ function workoutKeys(week,phase,slot,workout,deload=false) {
     ...workout.rows.flatMap(({sourceDay,sourceIndex,exercise})=>Array.from({length:seasonalSetCount(phase,exercise,deload)},(_,i)=>exerciseKey(week,sourceDay,sourceIndex,i)))];
 }
 function recommendedDays(week=S.week) {
+  const plan=weekPlan(week);
+  // Past V7.0 or legacy Off-Season weeks had the fixed calendar. Never rewrite those.
+  if(plan.phase==='off'&&pastWeek(week))return plan.offGymDays??[0,1,3,5];
   const previous=week>1&&Object.hasOwn(S.weekPlans,week-1)?S.weekPlans[week-1].game:'unset';
-  return suggestedGymDays(weekPlan(week),previous);
+  return suggestedGymDays(plan,previous);
+}
+function rememberOffCalendar(week=S.week){
+  const plan=S.weekPlans[week];
+  if(plan?.phase==='off'&&!pastWeek(week))plan.offGymDays=recommendedDays(week);
 }
 function displayWorkoutDay(week=S.week,slot=S.day) {
   const date=recommendedDays(week)[slot];return date===null?'Flexibel':WEEKDAY_NAMES[date];
@@ -188,6 +196,7 @@ function saveState() {
   let saved = false;
   try {
     if (storageReadFailed) throw new Error('Altdaten geschützt');
+    rememberOffCalendar();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(S));
     saved = true;
     if ($('#storageStatus')) $('#storageStatus').textContent = 'Lokal gespeichert.';
@@ -288,7 +297,7 @@ function renderWeekPlanner() {
       workouts.forEach((w,slot)=>{if(days[slot]===i)labels.push(w.n);});
       return `<li><strong>${day}</strong><span>${escapeHtml(labels.join(' · ')||'Erholung / flexibel')}</span></li>`;
     }).join('')}</ul>
-    <p class="muted">${plan.game==='unset'?(plan.phase==='off'?'Spieltag noch offen. ':'Spieltag noch offen: vorsichtige Planung wie vor einem Samstagsspiel. '):''}${plan.phase==='off'&&(days.some(d=>plan.team.includes(d)||d===(plan.game==='sa'?5:plan.game==='so'?6:-1)))?'Off-Season behält den Originalsplit: bei Überschneidungen Einheiten individuell verschieben oder auslassen. ':''}${days.includes(null)?'Nicht jede Einheit passt konfliktfrei. Flexible Einheit bei hoher Belastung auslassen. ':''}${plan.extra&&plan.game!=='none'?'Zusatzumfang war bereits geplant; vor einem Spiel nicht absolvieren. ':''}${past?'Vergangene Woche: Planung bleibt unverändert. ':''}Erholung nach vorherigem Spiel und Platztraining prüfen. Kein Training erzwingen.</p>`;
+    <p class="muted">${plan.game==='unset'?(plan.phase==='off'?'Spieltag noch offen. ':'Spieltag noch offen: vorsichtige Planung wie vor einem Samstagsspiel. '):''}${!past?'Krafttraining wird automatisch um Mannschaftstraining und Spiel geplant; passende Standardtermine bleiben bevorzugt. ':''}${days.includes(null)?'Nicht jede Einheit passt konfliktfrei. Flexible Einheit bei hoher Belastung auslassen. ':''}${plan.extra&&plan.game!=='none'?'Zusatzumfang war bereits geplant; vor einem Spiel nicht absolvieren. ':''}${past?'Vergangene Woche: Planung bleibt unverändert. ':''}Erholung nach vorherigem Spiel und Platztraining prüfen. Kein Training erzwingen.</p>`;
 }
 function updateWeekPlanning(target) {
   if(activeSelectionBlocked()||pastWeek(S.week)){renderWeekPlanner();return;}
@@ -633,6 +642,7 @@ document.addEventListener('click', event => {
     const week = Number(prompt('Zu welcher Trainingswoche wechseln?', S.week));
     if (Number.isSafeInteger(week) && week > 0 && week <= 10000) {
       if (week === S.week) return;
+      rememberOffCalendar();
       S.week = week;
       clampTrainingDay();
       stopRest();
@@ -652,6 +662,7 @@ document.addEventListener('click', event => {
     const day = button.dataset.day !== undefined ? Number(button.dataset.day) : S.day;
     if (!Number.isSafeInteger(week) || week < 1 || week > 10000 || !Number.isInteger(day) || day<0 || (week===S.week && !currentWorkouts()[day])) return;
     if (week === S.week && day === S.day) return;
+    rememberOffCalendar();
     S.week = week;
     S.day = day;
     clampTrainingDay();

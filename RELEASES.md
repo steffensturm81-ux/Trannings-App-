@@ -31,3 +31,9 @@ Keep training features visible independently of release notices. Put new optiona
 - Stabile Übungs- und Satzschlüssel inkl. v2-IDs; neue Session-/Warm-up-Namespaces nur für Pre-/In-Season. Alte begonnene Wochen behalten das Originalprofil. Begonnene neue Wochen behalten ihr Profil; Spielplanung kann in der aktuellen Woche angepasst werden, ohne Einträge zu löschen. Frühere Wochen nicht nachträglich umplanen.
 - Vergleichbare Gewichtsvorschläge bei neuen Wiederholungszielen; bei abweichenden alten Leistungen wird der letzte Wert als Referenz angezeigt, nicht ungeprüft vorgeschlagen.
 - Saisonabhängiger Deload, PWA-Cache und vollständige Backup-/Historie-/YAZIO-/Offline-Regression. Keine PRO-Positionspläne. Keine Veröffentlichung ohne erfolgreiche Tests und ausdrückliche Freigabe.
+
+## V7.01 – Korrektur der Wochenplanung (Testkandidat)
+- Nutzerbefund: Off-Season-Tage blieben trotz Mannschaftstraining-Auswahl unverändert. Ursache: fester Kalender in V7.0.
+- Vier Workouts/97 Arbeitssätze und ursprüngliche Speicher-IDs bleiben unverändert; nur Wochentagsanzeige und Empfehlungen werden neu berechnet. Konfliktfreie Standardtermine bleiben bevorzugt; bei unzureichend freien Tagen flexible/auslassbare Einheiten.
+- Additiver Kalender-Snapshot in bestehenden Wochenplänen bewahrt frühere Empfehlungen; ältere Off-Season-Wochen ohne Snapshot behalten ihren ursprünglichen Split. Keine Änderung des Storage-Keys.
+- Keine automatische Veröffentlichung; Regression und ausdrückliche Freigabe erforderlich.
