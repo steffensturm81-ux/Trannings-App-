@@ -163,7 +163,7 @@ test('team-day edits immediately reschedule Off-Season, Pre-Season and In-Season
   expect((await state(page)).log).toEqual(log);
   await expect(input(page,'1|0|w0','d')).toBeChecked();
   await expect(input(page,'1|0|2|0','w')).toHaveValue('85');
-  expect(await page.locator('.season-schedule li').first().innerText()).toBe('Mo\nMannschaftstraining');
+  expect((await page.locator('.season-schedule li').first().innerText()).trim()).toBe('Mo\nMannschaftstraining');
   await nav(page,'home').click();await expect(page.locator('#homeStatus')).toContainText(moved[0]);await nav(page,'train').click();
   await page.reload();await nav(page,'train').click();await planner(page);
   expect(await days()).toEqual(moved);
