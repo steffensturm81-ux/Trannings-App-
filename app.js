@@ -17,6 +17,25 @@ const massValue = value => numericText(value, 300) && numberValue(value) >= 30 ?
 const isRepExercise = exercise => !/Sek|sec|\bm\b/i.test(exercise[2]);
 const trainingKey = key => /^\d{1,5}\|[0-3]$/.test(key);
 const logKey = key => /^\d{1,5}\|[0-3]\|(?:w\d+|(?:v2-)?\d+\|\d+)$/.test(key);
+// Keep the original strength keys unchanged; new namespaces are used only for
+// seasonal session timers/reports and their independent warm-ups.
+const validWeekNumber = week => /^\d{1,5}$/.test(String(week)) && Number(week)>=1 && Number(week)<=10000;
+function parseSessionKey(key) {
+  const match=/^(\d{1,5})\|(?:(pre|in)\|)?([0-3])$/.exec(key);
+  if(!match||!validWeekNumber(match[1]))return null;
+  const phase=match[2]||'off',slot=Number(match[3]);
+  if(slot>=(phase==='off'?D.length:SEASON_TEMPLATES[phase].length))return null;
+  return {week:Number(match[1]),phase,slot};
+}
+const validTrainingKey = key => trainingKey(key)||Boolean(parseSessionKey(key));
+function validLogKey(key) {
+  if(logKey(key))return true;
+  if(!/\|w[0-7]$/.test(key))return false;
+  const parsed=parseSessionKey(key.slice(0,key.lastIndexOf('|')));
+  return Boolean(parsed&&parsed.phase!=='off');
+}
+const validTeamDays = days => Array.isArray(days)&&days.length<=7&&new Set(days).size===days.length&&days.every(d=>Number.isInteger(d)&&d>=0&&d<=6);
+const validWeekPlan = plan => isRecord(plan)&&plan.version===1&&['off','pre','in'].includes(plan.phase)&&['unset','none','sa','so'].includes(plan.game)&&validTeamDays(plan.team)&&typeof plan.extra==='boolean'&&(!plan.extra||plan.phase==='in');
 const finiteNonnegative = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const optional = (value, check) => value === undefined || value === null || check(value);
 const validCardioChoice = (mode, plan) => ['run','treadmill','row','bike','air','step','cross','field'].includes(mode) && (mode === 'field' ? ['speed','repeat'] : ['easy','recovery','interval']).includes(plan);
@@ -33,33 +52,98 @@ function seasonGuidance(phase, week, deload) {
   const labels = ['Off-Season', 'Pre-Season', 'In-Season'];
   const label = labels[SEASON_PHASES.indexOf(phase)] || labels[0];
   if (deload) return {label, title: 'Deload aktiv', text: 'Kraftübungen: RPE 5–6 · etwa 4–5 Wiederholungen Reserve. Sprünge und explosive Übungen nur frisch und technisch sauber.', recommend: false};
-  if (phase === 'pre') return {label, title: 'Saisonvorbereitung', text: '2–3 Krafteinheiten pro Woche als Orientierung · RPE 6–8 · 2–4 Wiederholungen Reserve. Umfang an Platztraining und Erholung anpassen.', recommend: false};
-  if (phase === 'in') return {label, title: 'Krafterhalt & Frische', text: '1–2 Krafteinheiten pro Woche als Orientierung · RPE 6–8 · 2–4 Wiederholungen Reserve. Vor Spielen Ermüdung vermeiden; bei hoher Belastung reduzieren oder auslassen.', recommend: false};
+  if (phase === 'pre') return {label, title: 'Saisonvorbereitung', text: '3 geplante Einheiten · Kraftübungen RPE 7–8. Schnellkraft priorisieren; Umfang an Platztraining und Erholung anpassen.', recommend: false};
+  if (phase === 'in') return {label, title: 'Krafterhalt & Frische', text: 'Bis zu 2 kurze Einheiten · Hauptkraftübungen RPE 7–8, weitere RPE 6–8. Vor Spielen Ermüdung vermeiden; bei hoher Belastung reduzieren oder auslassen.', recommend: false};
   const titles = ['Basis · Blockstart', 'Aufbau', 'Intensivierung', 'Erholung empfohlen'];
   const texts = ['RPE 7 · 3 Wiederholungen Reserve. 3–4 Einheiten pro Woche als Orientierung.', 'RPE 8 · 2 Wiederholungen Reserve. Nur bei sauberer Technik steigern.', 'RPE 8–9 · 1–2 Wiederholungen Reserve. Keine erzwungenen Wiederholungen.', 'RPE 5–6 · 4–5 Wiederholungen Reserve. Deload für diese Woche empfohlen; freiwillig aktivieren.'];
   return {label, title: titles[blockWeek], text: texts[blockWeek], recommend: blockWeek === 3};
 }
-const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], cardioEnabled: false, cardioSessions: [], sound: true});
+const defaultState = () => ({phase: 'off', week: 1, day: 0, log: {}, mx: {}, dur: {}, sessions: [], cardioEnabled: false, cardioSessions: [], sound: true, weekPlans: {}, teamDays: [2,4]});
 let S = defaultState();
 let storageReadFailed = false;
+function recordWeeks() {
+  const weeks=new Set();
+  for(const key of [...Object.keys(S.log),...Object.keys(S.dur),...S.sessions.map(x=>x.key),...(S.running?[S.running.key]:[])]) {
+    const week=Number(key.split('|')[0]);if(Number.isInteger(week)&&week>0)weeks.add(week);
+  }
+  return weeks;
+}
+const weekHasRecords = week => recordWeeks().has(week);
+const pastWeek = week => [...recordWeeks()].some(w=>w>week);
+function weekPlan(week=S.week) {
+  if(Object.hasOwn(S.weekPlans,week))return S.weekPlans[week];
+  // Every recorded pre-V7 week used the original four-day workout,
+  // even when its old season selector said Pre-Season or In-Season.
+  return {version:1,phase:weekHasRecords(week)?'off':S.phase,game:'unset',team:S.teamDays.slice(),extra:false};
+}
+function ensureWeekPlan(week=S.week) {
+  if(!Object.hasOwn(S.weekPlans,week))S.weekPlans[week]=weekPlan(week);
+  return S.weekPlans[week];
+}
+function currentWorkouts(week=S.week) {return seasonWorkouts(weekPlan(week));}
+function selectedWorkout() {return currentWorkouts()[S.day];}
+function sessionKey(week,phase,slot) {return phase==='off'?week+'|'+slot:week+'|'+phase+'|'+slot;}
+function sessionTitle(key) {
+  const parsed=parseSessionKey(key);
+  if(!parsed)return 'Training';
+  return parsed.phase==='off'?D[parsed.slot].n:SEASON_TEMPLATES[parsed.phase][parsed.slot].n;
+}
+function sessionWorkout(key) {
+  const parsed=parseSessionKey(key);
+  if(!parsed)return null;
+  const plan=weekPlan(parsed.week);
+  if(plan.phase!==parsed.phase)return null;
+  return {parsed,plan,workout:seasonWorkouts(plan)[parsed.slot]};
+}
+function clampTrainingDay() {S.day=Math.max(0,Math.min(currentWorkouts().length-1,Math.floor(Number(S.day)||0)));}
+function workoutKeys(week,phase,slot,workout,deload=false) {
+  const prefix=sessionKey(week,phase,slot);
+  return [...workoutWarmup(workout).map(w=>prefix+'|w'+w.id),
+    ...workout.rows.flatMap(({sourceDay,sourceIndex,exercise})=>Array.from({length:seasonalSetCount(phase,exercise,deload)},(_,i)=>exerciseKey(week,sourceDay,sourceIndex,i)))];
+}
+function recommendedDays(week=S.week) {
+  const previous=week>1&&Object.hasOwn(S.weekPlans,week-1)?S.weekPlans[week-1].game:'unset';
+  return suggestedGymDays(weekPlan(week),previous);
+}
+function displayWorkoutDay(week=S.week,slot=S.day) {
+  const date=recommendedDays(week)[slot];return date===null?'Flexibel':WEEKDAY_NAMES[date];
+}
 
 function validState(value) {
   if (!isRecord(value) || !isRecord(value.log)) return false;
   const scalar = x => typeof x === 'string' || finiteNonnegative(x);
   const fieldsAre = (obj, keys, check) => keys.every(key => optional(obj[key], check));
   const mapOf = (obj, keyCheck, valCheck) => isRecord(obj) && Object.entries(obj).every(([key, val]) => keyCheck(key) && valCheck(val));
-  if (!mapOf(value.log, logKey, x => isRecord(x) && fieldsAre(x, ['w','r'], scalar) && optional(x.d, v => typeof v === 'boolean' || v === 0 || v === 1) && optional(x.completedAt, finiteNonnegative))) return false;
+  if (!mapOf(value.log, validLogKey, x => isRecord(x) && fieldsAre(x, ['w','r'], scalar) && optional(x.d, v => typeof v === 'boolean' || v === 0 || v === 1) && optional(x.completedAt, finiteNonnegative))) return false;
   if (!optional(value.mx, x => mapOf(x, k => ['bp','pp'].includes(k), scalar))) return false;
-  if (!optional(value.dur, x => mapOf(x, trainingKey, finiteNonnegative))) return false;
+  if (!optional(value.dur, x => mapOf(x, validTrainingKey, finiteNonnegative))) return false;
   if (!optional(value.deload, x => mapOf(x, k => /^\d{1,5}$/.test(k), v => typeof v === 'boolean'))) return false;
   if (!optional(value.mass, x => massValue(x) !== null)) return false;
-  if (!optional(value.sessions, x => Array.isArray(x) && x.every(e => isRecord(e) && typeof e.key === 'string' && trainingKey(e.key) && finiteNonnegative(e.end) && finiteNonnegative(e.seconds) && optional(e.start, finiteNonnegative) && optional(e.report, r => isRecord(r) && fieldsAre(r, ['sets','reps','volume','met','recommendedMet','density','performanceScore','kcal'], finiteNonnegative) && optional(r.mass, m => massValue(m) !== null))))) return false;
+  if (!optional(value.sessions, x => Array.isArray(x) && x.every(e => isRecord(e) && typeof e.key === 'string' && validTrainingKey(e.key) && finiteNonnegative(e.end) && finiteNonnegative(e.seconds) && optional(e.start, finiteNonnegative) && optional(e.report, r => isRecord(r) && fieldsAre(r, ['sets','reps','volume','met','recommendedMet','density','performanceScore','kcal'], finiteNonnegative) && optional(r.mass, m => massValue(m) !== null))))) return false;
   if (!optional(value.cardioSessions, x => Array.isArray(x) && x.every(e => isRecord(e) && validCardioChoice(e.mode,e.plan) && finiteNonnegative(e.end) && finiteNonnegative(e.minutes) && e.minutes > 0 && fieldsAre(e,['distance','pulse','rpe','kcal'],finiteNonnegative) && optional(e.note, n => typeof n === 'string')))) return false;
   if (!optional(value.cardioDraft, d => isRecord(d) && validCardioChoice(d.mode,d.plan) && isRecord(d.fields) && CARDIO_FIELDS.every(k => optional(d.fields[k], x => typeof x === 'string')) && optional(d.end,finiteNonnegative))) return false;
   if (!optional(value.cardioRunning, r => isRecord(r) && validCardioChoice(r.mode,r.plan) && finiteNonnegative(r.start) && Array.isArray(r.stages) && r.stages.length > 0 && r.stages.every(x => isRecord(x) && typeof x.label === 'string' && Number.isFinite(x.sec) && x.sec > 0))) return false;
-  if (!optional(value.running, r => isRecord(r) && typeof r.key === 'string' && trainingKey(r.key) && finiteNonnegative(r.start) && optional(r.before, b => Array.isArray(b) && b.every(k => typeof k === 'string' && logKey(k))))) return false;
+  if (!optional(value.running, r => isRecord(r) && typeof r.key === 'string' && validTrainingKey(r.key) && finiteNonnegative(r.start) && optional(r.before, b => Array.isArray(b) && b.every(k => typeof k === 'string' && validLogKey(k))))) return false;
   if (!optional(value.rest, r => isRecord(r) && finiteNonnegative(r.end) && finiteNonnegative(r.seconds))) return false;
   if (!optional(value.t, finiteNonnegative)) return false;
+  if (!optional(value.weekPlans, x=>mapOf(x,validWeekNumber,validWeekPlan)))return false;
+  if (!optional(value.teamDays,validTeamDays))return false;
+  // New session and warm-up records require their matching persisted phase;
+  // no backup may silently move data into a different session.
+  const planForKey=key=>{
+    const parsed=parseSessionKey(key);
+    if(!parsed)return trainingKey(key); // legacy duration compatibility
+    const plan=value.weekPlans?.[parsed.week];
+    return parsed.phase==='off'?(!plan||plan.phase==='off'):plan?.phase===parsed.phase;
+  };
+  if([...Object.keys(value.dur||{}),...(value.sessions||[]).map(e=>e.key),...(value.running?[value.running.key]:[])].some(key=>!planForKey(key)))return false;
+  for(const key of Object.keys(value.log)){
+    if(logKey(key))continue;
+    const prefix=key.slice(0,key.lastIndexOf('|'));
+    if(!planForKey(prefix))return false;
+    const parsed=parseSessionKey(prefix),plan=value.weekPlans?.[parsed.week];
+    if(!workoutWarmup(seasonWorkouts(plan)[parsed.slot]).some(w=>key===prefix+'|w'+w.id))return false;
+  }
   return true;
 }
 
@@ -69,6 +153,8 @@ function loadState(value) {
   if (!SEASON_PHASES.includes(S.phase)) S.phase = 'off';
   S.week = Math.min(10000, Math.max(1, Math.floor(Number(S.week) || 1)));
   S.day = Math.min(D.length - 1, Math.max(0, Math.floor(Number(S.day) || 0)));
+  S.weekPlans=S.weekPlans||{};
+  S.teamDays=S.teamDays||[2,4];
   S.mx = S.mx || {};
   S.dur = S.dur || {};
   S.sessions = Array.isArray(S.sessions) ? S.sessions : [];
@@ -80,13 +166,14 @@ function loadState(value) {
   if (S.t && !S.running) S.running = {key: S.week + '|' + S.day, start: S.t};
   delete S.t;
   if (S.running) {
-    const [week, day] = String(S.running.key).split('|').map(Number);
-    if (Number.isSafeInteger(week) && week > 0 && week <= 10000 && Number.isInteger(day) && day >= 0 && day < D.length && Number.isFinite(S.running.start) && S.running.start > 0 && S.running.start <= Date.now()) {
-      S.week = week;
-      S.day = day;
+    const parsed=parseSessionKey(S.running.key);
+    if (parsed && weekPlan(parsed.week).phase===parsed.phase && Number.isFinite(S.running.start) && S.running.start > 0 && S.running.start <= Date.now()) {
+      S.week = parsed.week;
+      S.day = parsed.slot;
       if (!Array.isArray(S.running.before)) S.running.before = Object.keys(S.log).filter(key => S.log[key]?.d && !(S.log[key].completedAt >= S.running.start));
     } else delete S.running;
   }
+  clampTrainingDay();
 }
 
 try {
@@ -112,7 +199,7 @@ function saveState() {
 }
 
 const readLog = key => Object.hasOwn(S.log,key) ? S.log[key] : {};
-const currentPrefix = () => S.week + '|' + S.day;
+const currentPrefix = () => sessionKey(S.week,weekPlan().phase,S.day);
 const exerciseKey = (week, day, exercise, set) => `${week}|${day}|${D[day].e[exercise][6] ? 'v2-' : ''}${exercise}|${set}`;
 
 let view = 'home';
@@ -124,14 +211,29 @@ let audioContext;
 let wakeLock;
 let wakeLockPending = false;
 
-function targetWeight(exercise, exerciseIndex, setIndex) {
-  for (let week = S.week - 1; week >= 1; week--) {
-    const previous = readLog(exerciseKey(week, S.day, exerciseIndex, setIndex));
-    const weight = safeNumber(previous.w, 2000);
-    if (weight > 0 && previous.d) return S.deload?.[S.week] ? Math.round(weight * .8 * 2) / 2 : weight;
+function lastWeight(sourceDay,sourceIndex,setIndex) {
+  for(let week=S.week-1;week>=1;week--){
+    const previous=readLog(exerciseKey(week,sourceDay,sourceIndex,setIndex));
+    const weight=safeNumber(previous.w,2000);
+    if(weight>0&&previous.d)return {week,weight,reps:previous.r};
   }
-  const max = safeNumber(S.mx[exercise[4]], 2000);
-  return exercise[4] && max > 0 ? roundToPlate(max * (S.deload?.[S.week] ? .6 : .725)) : '';
+  return null;
+}
+function weightCompatible(previous,exercise) {
+  const numbers=exercise[2].match(/\d+/g)?.map(Number)||[];
+  const actual=safeNumber(previous.reps,10000);
+  return numbers.length>0&&actual>=numbers[0]&&actual<=(numbers[1]??numbers[0]);
+}
+function targetWeight(exercise,sourceDay,sourceIndex,setIndex) {
+  const previous=lastWeight(sourceDay,sourceIndex,setIndex),phase=weekPlan().phase;
+  if(previous){
+    // Retain legacy Off-Season suggestions exactly; new rep targets must
+    // be comparable to the actually recorded performance before suggesting weight.
+    if((phase!=='off'||weekPlan(previous.week).phase!=='off')&&!weightCompatible(previous,exercise))return '';
+    return S.deload?.[S.week]?Math.round(previous.weight*.8*2)/2:previous.weight;
+  }
+  const max=safeNumber(S.mx[exercise[4]],2000);
+  return exercise[4]&&max>0&&(phase==='off'||exercise[4]==='bp')?roundToPlate(max*(S.deload?.[S.week] ? .6 : .725)):'';
 }
 
 function exerciseFigure(name) {
@@ -166,6 +268,43 @@ function hideReport() {
   element.innerHTML = '';
 }
 
+function renderWeekPlanner() {
+  const plan=weekPlan(),locked=weekHasRecords(S.week),past=pastWeek(S.week);
+  const games={unset:'Noch nicht geplant',none:'Spielfrei',sa:'Samstag',so:'Sonntag'};
+  const days=recommendedDays(),workouts=currentWorkouts();
+  $('#weekPlanSummary').textContent=SEASON_NAMES[plan.phase]+' · '+games[plan.game];
+  $('#weekProfileNotice').textContent=locked?'Woche '+S.week+': '+SEASON_NAMES[plan.phase]+' bleibt wegen vorhandener Einträge erhalten. Ein Wechsel gilt für noch nicht konfigurierte Wochen; bereits geplante, unbegonnene Wochen kannst du separat umstellen.':workouts.length+' geplante Einheiten · '+(plan.phase==='in'?'Spieltag pro Woche wählen.':'Trainingswoche individuell planen.');
+  const disabled=past||Boolean(S.running||S.cardioRunning);
+  const blocked=disabled?' disabled':'';
+  $('#weekPlanContent').innerHTML=`
+    <label for="weekGame">Spieltag in Woche ${S.week}</label>
+    <select id="weekGame"${blocked}>${Object.entries(games).map(([v,n])=>`<option value="${v}"${v===plan.game?' selected':''}>${n}</option>`).join('')}</select>
+    <fieldset class="team-days"><legend>Mannschaftstraining</legend><div class="team-days-grid">${WEEKDAY_NAMES.map((day,i)=>`<label class="team-day"><input type="checkbox" data-team-day="${i}"${plan.team.includes(i)?' checked':''}${blocked}> <span>${day}</span></label>`).join('')}</div></fieldset>
+    ${plan.phase==='in'&&(plan.game==='none'||plan.extra)?`<label class="season-extra"><input type="checkbox" id="weekExtra"${plan.extra?' checked':''}${disabled||locked||plan.game!=='none'?' disabled':''}> Optional: bei guter Erholung 2 × 6 Hip Thrust in Einheit B (nur spielfreie Woche)</label>`:''}
+    <ul class="season-schedule">${WEEKDAY_NAMES.map((day,i)=>{
+      const labels=[];
+      if(i===(plan.game==='sa'?5:plan.game==='so'?6:-1))labels.push('GAME DAY');
+      if(plan.team.includes(i))labels.push('Mannschaftstraining');
+      workouts.forEach((w,slot)=>{if(days[slot]===i)labels.push(w.n);});
+      return `<li><strong>${day}</strong><span>${escapeHtml(labels.join(' · ')||'Erholung / flexibel')}</span></li>`;
+    }).join('')}</ul>
+    <p class="muted">${plan.game==='unset'?(plan.phase==='off'?'Spieltag noch offen. ':'Spieltag noch offen: vorsichtige Planung wie vor einem Samstagsspiel. '):''}${plan.phase==='off'&&(days.some(d=>plan.team.includes(d)||d===(plan.game==='sa'?5:plan.game==='so'?6:-1)))?'Off-Season behält den Originalsplit: bei Überschneidungen Einheiten individuell verschieben oder auslassen. ':''}${days.includes(null)?'Nicht jede Einheit passt konfliktfrei. Flexible Einheit bei hoher Belastung auslassen. ':''}${plan.extra&&plan.game!=='none'?'Zusatzumfang war bereits geplant; vor einem Spiel nicht absolvieren. ':''}${past?'Vergangene Woche: Planung bleibt unverändert. ':''}Erholung nach vorherigem Spiel und Platztraining prüfen. Kein Training erzwingen.</p>`;
+}
+function updateWeekPlanning(target) {
+  if(activeSelectionBlocked()||pastWeek(S.week)){renderWeekPlanner();return;}
+  const plan=ensureWeekPlan(),locked=weekHasRecords(S.week);
+  if(target.id==='weekGame'&&['unset','none','sa','so'].includes(target.value)){
+    plan.game=target.value;
+    if(plan.game!=='none'&&!locked)plan.extra=false;
+  }else if(target.dataset.teamDay!==undefined){
+    const d=Number(target.dataset.teamDay);
+    if(!Number.isInteger(d)||d<0||d>6)return;
+    const days=new Set(plan.team);target.checked?days.add(d):days.delete(d);
+    plan.team=[...days].sort((a,b)=>a-b);S.teamDays=plan.team.slice();
+  }else if(target.id==='weekExtra'&&!locked&&plan.phase==='in'&&plan.game==='none')plan.extra=target.checked;
+  else {renderWeekPlanner();return;}
+  saveState();renderTraining();
+}
 const warmupOpen = new Map();
 function renderTraining({preserveReport = false} = {}) {
   if (!preserveReport) hideReport();
@@ -174,11 +313,15 @@ function renderTraining({preserveReport = false} = {}) {
     <button class="active" id="weekJump">Woche ${S.week}</button>
     <button data-week="${Math.min(10000, S.week + 1)}" aria-label="Nächste Trainingswoche">Weiter</button>
     <button id="deload" aria-pressed="${Boolean(S.deload?.[S.week])}" aria-describedby="deloadInfo" class="${S.deload?.[S.week] ? 'active' : ''}">${S.deload?.[S.week] ? 'Deload aktiv · ausschalten' : 'Deload für diese Woche'}</button>
-    <details class="deload-info"><summary>Was ist ein Deload?</summary><p id="deloadInfo"> Eine bewusst leichtere Trainingswoche zur Erholung, z. B. nach mehreren intensiven Wochen oder bei hoher Trainingsbelastung. Aktiviert für die ausgewählte Woche: maximal 2 Sätze je Übung und leichtere Gewichtsvorschläge (bei bisherigen Trainingsgewichten ca. 20 % weniger). Eingetragene Gewichte bleiben unverändert. Trainiere sauber und mit deutlich mehr Wiederholungen in Reserve. Erneut tippen schaltet den Deload aus.</p></details>`;
-  $('#days').innerHTML = D.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${day.t}<small>${day.n}</small></button>`).join('');
+    <details class="deload-info"><summary>Was ist ein Deload?</summary><p id="deloadInfo"> Eine bewusst leichtere Trainingswoche zur Erholung, z. B. nach mehreren intensiven Wochen oder bei hoher Trainingsbelastung. Aktiviert für die ausgewählte Woche: Off-Season maximal 2 Sätze je Übung, Pre-/In-Season etwa 60 % der Sätze (gerundet, mindestens 1). Dazu leichtere Gewichtsvorschläge (bei bisherigen Trainingsgewichten ca. 20 % weniger). Eingetragene Gewichte bleiben unverändert. Trainiere sauber und mit deutlich mehr Wiederholungen in Reserve. Erneut tippen schaltet den Deload aus.</p></details>`;
+  clampTrainingDay();
+  const plan=weekPlan(),workouts=currentWorkouts();
+  renderWeekPlanner();
+  $('#days').style.gridTemplateColumns='repeat('+workouts.length+',minmax(0,1fr))';
+  $('#days').innerHTML = workouts.map((day, index) => `<button data-day="${index}" aria-pressed="${index === S.day}" class="${index === S.day ? 'active' : ''}">${displayWorkoutDay(S.week,index)}<small>${day.n}</small></button>`).join('');
 
-  const day = D[S.day];
-  const guidance = seasonGuidance(S.phase, S.week, Boolean(S.deload?.[S.week]));
+  const day = selectedWorkout();
+  const guidance = seasonGuidance(plan.phase, S.week, Boolean(S.deload?.[S.week]));
   $('#quickSeasonPhase').value = S.phase;
   $('#phaseSummary').textContent = guidance.title;
   $('#phaseSummary').classList.toggle('deload-recommended', guidance.recommend);
@@ -186,32 +329,33 @@ function renderTraining({preserveReport = false} = {}) {
   $('#hint').classList.toggle('deload-recommended', guidance.recommend);
   $('#dayname').textContent = day.n;
   let html = day.note ? `<aside class="card plan-note">${escapeHtml(day.note)}</aside>` : '';
-  const warmup = S.day === 0 || S.day === 3 ? lower : upper;
-  const warmFocus = [
+  if(plan.phase==='in'&&S.day===1)html+='<aside class="card plan-note">Kurze Power-Einheit nur bei guter Erholung. Bei schwerem Platztraining oder nahendem Spiel reduzieren oder auslassen.'+(plan.extra&&plan.game!=='none'?' Hip Thrust: nicht vor dem Spiel absolvieren. Bereits gespeicherte Einträge bleiben sichtbar.':'')+'</aside>';
+  const warmup = workoutWarmup(day);
+  const warmFocus = day.legacy ? [
     'Glute Bridge, Band Walk und dynamische Beinbewegungen bereiten Gesäß, Hüfte und Beine auf Sprünge, Beinpresse und weitere Kraftübungen vor.',
     'Armkreisen, Band Pull-Apart, Schulterblatt-Liegestütze und Brustwirbel-Rotation bereiten Schultergürtel, Brust und Rücken auf Drück- und Zugbewegungen vor.',
     'Das Oberkörper-Warm-up bereitet Schultern, Schulterblätter und Brustwirbelsäule auf schnelle Drückbewegungen vor. Für Push Press zusätzlich den Beinantrieb mit leichten Vorbereitungssätzen üben.',
     'Die dynamischen Beinübungen bereiten Hüfte, Beine und Bewegungskoordination auf explosive Sprünge und Landungen vor. Beginne kontrolliert und steigere das Tempo erst bei guter Technik.'
-  ][S.day];
-  const warmDone = warmup.filter((_, index) => readLog(currentPrefix() + '|w' + index).d).length;
+  ][S.day] : day.warm==='mixed'?'Dynamische Bein- und Oberkörperbewegungen bereiten die Ganzkörper-Einheit vor. Vor Kraftübungen zusätzlich leichte Vorbereitungssätze.':day.warm==='lower'?'Hüfte, Beine und Landetechnik vorbereiten.':'Armkreisen, Schulterblätter und Brustwirbelsäule auf Drück- und Zugbewegungen vorbereiten.';
+  const warmDone = warmup.filter(({id}) => readLog(currentPrefix() + '|w' + id).d).length;
   const warmOpen = warmupOpen.get(currentPrefix()) ?? (warmDone < warmup.length);
   html += `<details id="warmupMenu" class="card warmup-menu" ${warmOpen ? 'open' : ''}><summary><span id="warmupTitle">Warm-up</span><small id="warmupCount">${warmDone}/${warmup.length}</small></summary><div class="warm-list"><details class="warmup-explanation release-notes"><summary>Warum dieses Warm-up?</summary><div class="warmup-explanation-body"><strong>Gezielte Vorbereitung statt nur Cardio</strong><p>${escapeHtml(warmFocus)}</p><p>Das gezielte Aufwärmen unterstützt Beweglichkeit, Muskelaktivierung und Leistungsbereitschaft. Geeignete Aufwärmprogramme können das Verletzungsrisiko senken, garantieren aber keine Verletzungsfreiheit.</p><strong>Optional: allgemeines Aufwärmen</strong><p>5–10 Minuten lockeres Laufband, Fahrrad oder Rudern können die Körpertemperatur erhöhen, ersetzen aber nicht die gezielte Vorbereitung. Vor schweren Kraftsätzen zusätzlich mit leichteren Vorbereitungssätzen beginnen. Intensives Cardio besser separat einplanen.</p><button type="button" class="warmup-knowledge-link" data-warmup-knowledge>Mehr dazu · Trainingswissen &amp; Quellen</button></div></details>`;
-  const warmupOrder = warmup === upper ? UPPER_WARMUP_DISPLAY_ORDER : warmup.map((_, index) => index);
-  warmupOrder.forEach(index => {
-    const exercise = warmup[index];
+  warmup.forEach(({id:index,exercise}) => {
     const key = currentPrefix() + '|w' + index;
     html += `<div class="warm"><input id="warm-${index}" type="checkbox" data-k="${key}" data-f="d" ${readLog(key).d ? 'checked' : ''}><label class="warm-copy" for="warm-${index}"><strong>${escapeHtml(exercise[0])}</strong><br><small>${escapeHtml(exercise[1])}</small>${exerciseFigure(exercise[0])}</label>${techniqueLink(exercise[0])}</div>`;
   });
   html += '</div></details><h2>Workout</h2>';
 
-  EXERCISE_DISPLAY_ORDER[S.day].forEach(exerciseIndex => {
-    const exercise = day.e[exerciseIndex];
-    const setCount = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
+  day.rows.forEach(({sourceDay,sourceIndex,exercise}) => {
+    const setCount = seasonalSetCount(plan.phase,exercise,S.deload?.[S.week]);
     html += `<article><div class="flex spread exercise-head"><div><h3>${escapeHtml(exercise[0])}</h3><p class="muted">${setCount} × ${escapeHtml(exercise[2])} · ${exercise[3]} s Pause</p></div>${techniqueLink(exercise[0])}</div>${exerciseFigure(exercise[0])}${exercise[5] ? `<p>${escapeHtml(exercise[5])}</p>` : ''}<div class="set muted"><small>Satz</small><small>Gewicht</small><small>Wdh / Zeit / m</small></div>`;
     for (let setIndex = 0; setIndex < setCount; setIndex++) {
-      const key = exerciseKey(S.week, S.day, exerciseIndex, setIndex);
+      const key = exerciseKey(S.week, sourceDay, sourceIndex, setIndex);
       const value = readLog(key);
-      const target = targetWeight(exercise, exerciseIndex, setIndex);
+      const target = targetWeight(exercise,sourceDay,sourceIndex,setIndex);
+      const previous=lastWeight(sourceDay,sourceIndex,setIndex);
+      const incompatible=previous&&(plan.phase!=='off'||weekPlan(previous.week).phase!=='off')&&!weightCompatible(previous,exercise);
+      if(incompatible&&setIndex===0)html+=`<p class="muted season-weight-note">Zuletzt W${previous.week}: ${escapeHtml(previous.weight)} kg · ${escapeHtml(previous.reps??'–')} Wdh./Zeit/m. Neues Leistungsziel; Gewicht neu wählen.</p>`;
       html += `<div class="set"><label><input type="checkbox" data-k="${key}" data-f="d" data-rest="${exercise[3]}" ${value.d ? 'checked' : ''}> Satz ${setIndex + 1}</label><input aria-label="Gewicht Satz ${setIndex + 1}" inputmode="decimal" data-k="${key}" data-f="w" value="${escapeHtml(value.w)}" placeholder="${target || 'kg'}"><input aria-label="Leistung Satz ${setIndex + 1}" inputmode="decimal" data-k="${key}" data-f="r" value="${escapeHtml(value.r)}" placeholder="${escapeHtml(exercise[2])}"></div>`;
     }
     html += `<button data-pause="${exercise[3]}">Satzpause · ${exercise[3]} Sekunden</button></article>`;
@@ -270,14 +414,9 @@ function updateProgress() {
 }
 
 function expectedDayProgress() {
-  const day = D[S.day];
-  const warmupKeys = Array.from({length: (S.day === 0 || S.day === 3 ? lower : upper).length}, (_, index) => currentPrefix() + '|w' + index);
-  const setKeys = day.e.flatMap((exercise, exerciseIndex) => {
-    const count = S.deload?.[S.week] ? Math.min(2, exercise[1]) : exercise[1];
-    return Array.from({length: count}, (_, setIndex) => exerciseKey(S.week, S.day, exerciseIndex, setIndex));
-  });
-  const keys = [...warmupKeys, ...setKeys];
-  return {done: keys.filter(key => readLog(key).d).length, total: keys.length};
+  const plan=weekPlan();
+  const keys=workoutKeys(S.week,plan.phase,S.day,selectedWorkout(),Boolean(S.deload?.[S.week]));
+  return {done:keys.filter(key=>readLog(key).d).length,total:keys.length};
 }
 
 function weekVolume() {
@@ -296,11 +435,11 @@ function weekVolume() {
 
 function updateHome() {
   if (!$('#homeDay')) return;
-  const day = D[S.day];
+  const day = selectedWorkout();
   const progress = expectedDayProgress();
   $('#headerWeek').textContent = S.week;
   $('#homeDay').textContent = day.n;
-  $('#homeStatus').textContent = `Woche ${S.week} · ${day.t}`;
+  $('#homeStatus').textContent = `Woche ${S.week} · ${displayWorkoutDay()}`;
   $('#homeProgressText').textContent = `${progress.done} von ${progress.total} Einträgen erledigt`;
   $('#homeProgressBar').style.width = (progress.total ? progress.done / progress.total * 100 : 0) + '%';
   $('#homeSessions').textContent = S.sessions.length;
@@ -326,14 +465,14 @@ function renderStats() {
   if (!S.sessions.length) html += '<p class="muted">Noch keine beendeten Sessions.</p>';
   S.sessions.slice().reverse().forEach(session => {
     const [week, day] = String(session.key).split('|');
-    html += `<div class="panel card"><b>Woche ${escapeHtml(week)} · ${escapeHtml(D[day]?.n || 'Training')}</b><br><small>${escapeHtml(new Date(session.end).toLocaleString('de-DE'))} · ${formatTime(session.seconds)}</small>${session.report ? `<div><button data-report="${escapeHtml(session.end)}">YAZIO-Bericht anzeigen</button></div>` : ''}</div>`;
+    html += `<div class="panel card"><b>Woche ${escapeHtml(week)} · ${escapeHtml(sessionTitle(session.key))}</b><br><small>${escapeHtml(new Date(session.end).toLocaleString('de-DE'))} · ${formatTime(session.seconds)}</small>${session.report ? `<div><button data-report="${escapeHtml(session.end)}">YAZIO-Bericht anzeigen</button></div>` : ''}</div>`;
   });
   const oldDurations = Object.entries(S.dur).filter(([key]) => !S.sessions.some(session => session.key === key));
   if (oldDurations.length) {
     html += '<h3>Frühere Zeitmessungen</h3>';
     oldDurations.forEach(([key, seconds]) => {
       const [week, day] = key.split('|');
-      html += `<p>Woche ${escapeHtml(week)} · ${escapeHtml(D[day]?.n || 'Training')} · ${formatTime(seconds)}</p>`;
+      html += `<p>Woche ${escapeHtml(week)} · ${escapeHtml(sessionTitle(key))} · ${formatTime(seconds)}</p>`;
     });
   }
   $('#historyContent').innerHTML = html;
@@ -495,11 +634,14 @@ document.addEventListener('click', event => {
     if (Number.isSafeInteger(week) && week > 0 && week <= 10000) {
       if (week === S.week) return;
       S.week = week;
+      clampTrainingDay();
       stopRest();
       renderTraining();
     }
   } else if (button.id === 'deload') {
     if (activeSelectionBlocked()) return;
+    if(pastWeek(S.week)){alert('Vergangene Wochen werden nicht nachträglich verändert.');return;}
+    ensureWeekPlan();
     S.deload = S.deload || {};
     S.deload[S.week] = !S.deload[S.week];
     saveState();
@@ -508,10 +650,11 @@ document.addEventListener('click', event => {
     if (activeSelectionBlocked()) return;
     const week = button.dataset.week ? Number(button.dataset.week) : S.week;
     const day = button.dataset.day !== undefined ? Number(button.dataset.day) : S.day;
-    if (!Number.isSafeInteger(week) || week < 1 || week > 10000 || !Number.isInteger(day) || !D[day]) return;
+    if (!Number.isSafeInteger(week) || week < 1 || week > 10000 || !Number.isInteger(day) || day<0 || (week===S.week && !currentWorkouts()[day])) return;
     if (week === S.week && day === S.day) return;
     S.week = week;
     S.day = day;
+    clampTrainingDay();
     stopRest();
     saveState();
     renderTraining();
@@ -524,10 +667,10 @@ document.addEventListener('click', event => {
         alert('Beende zuerst das laufende Training.');
         return;
       }
-      const [week, day] = String(entry.key).split('|').map(Number);
-      if (!Number.isSafeInteger(week) || week < 1 || !D[day]) return;
-      S.week = week;
-      S.day = day;
+      const details=sessionWorkout(entry.key);
+      if(!details)return;
+      S.week=details.parsed.week;
+      S.day=details.parsed.slot;
       stopRest();
       renderTraining();
       setView('train');
@@ -538,8 +681,8 @@ document.addEventListener('click', event => {
 
 function inputLimit(target) {
   if (target.dataset.m || target.dataset.f === 'w') return 2000;
-  const match = /\|(?:v2-)?(\d+)\|\d+$/.exec(target.dataset.k || '');
-  const exercise = match && D[S.day].e[Number(match[1])];
+  const match = /^\d{1,5}\|([0-3])\|(?:v2-)?(\d+)\|\d+$/.exec(target.dataset.k || '');
+  const exercise = match && D[Number(match[1])]?.e[Number(match[2])];
   if (!exercise) return 500;
   return isRepExercise(exercise) ? 500 : /Sek|sec/i.test(exercise[2]) ? 3600 : 10000;
 }
@@ -563,6 +706,8 @@ document.addEventListener('input', event => {
     const invalid = [...target.closest('.set').querySelectorAll('input:not([type="checkbox"])')].find(input => !validateTrainingInput(input));
     if (invalid) { target.checked = false; invalid.reportValidity(); return; }
   }
+  const wasLocked=weekHasRecords(S.week);
+  ensureWeekPlan();
   const value = S.log[target.dataset.k] || (S.log[target.dataset.k] = {});
   if (target.dataset.f === 'd') {
     if (target.checked) value.completedAt = Date.now();
@@ -571,11 +716,13 @@ document.addEventListener('input', event => {
   value[target.dataset.f] = target.type === 'checkbox' ? target.checked : target.value;
   saveState();
   updateProgress();
+  if(!wasLocked)renderWeekPlanner();
   if (target.checked && target.closest('#warmupMenu')) updateWarmupProgress(true);
   if (target.checked && target.dataset.rest) startRest(Number(target.dataset.rest));
 });
 document.addEventListener('change', event => {
   const target = event.target;
+  if(target.id==='weekGame'||target.id==='weekExtra'||target.dataset.teamDay!==undefined){updateWeekPlanning(target);return;}
   if (target.dataset && (target.dataset.m || target.dataset.k && target.type !== 'checkbox') && !validateTrainingInput(target)) target.reportValidity();
 });
 
@@ -598,11 +745,14 @@ $('#session').onclick = () => {
     saveState();
     announce('Training abgeschlossen. Starke Arbeit.', {frequency: 920, duration: .28, vibrate: [90, 60, 90]});
     releaseWakeLockIfIdle();
+    renderWeekPlanner();
   } else {
     hideReport();
+    ensureWeekPlan();
     S.running = {key: currentPrefix(), start: Date.now(), before: Object.keys(S.log).filter(key => S.log[key]?.d)};
     saveState();
-    announce(`Training gestartet. ${D[S.day].n}.`, {frequency: 720, vibrate: 45});
+    renderWeekPlanner();
+    announce(`Training gestartet. ${selectedWorkout().n}.`, {frequency: 720, vibrate: 45});
     void keepAwake();
   }
   updateTimers();
@@ -618,7 +768,9 @@ $('#reset').onclick = () => {
   }
   if (!confirm('Alle Übungseinträge, Zeitmessungen und gespeicherten Berichte dieses Trainingstags endgültig löschen? Exportiere vorher ein Backup.')) return;
   const key = currentPrefix();
-  Object.keys(S.log).filter(k => k.startsWith(key + '|')).forEach(k => delete S.log[k]);
+  const plan=weekPlan();
+  const keys=plan.phase==='off'?Object.keys(S.log).filter(k=>k.startsWith(key+'|')):workoutKeys(S.week,plan.phase,S.day,selectedWorkout(),false);
+  keys.forEach(k=>delete S.log[k]);
   delete S.dur[key];
   S.sessions = S.sessions.filter(entry => entry.key !== key);
   stopRest();
@@ -695,14 +847,16 @@ function syncRestFromState() {
 }
 
 function measurePerformance(running, seconds) {
-  const [week, day] = running.key.split('|').map(Number);
+  const details=sessionWorkout(running.key);
+  if(!details)throw new Error('Unbekannte Trainingssession');
+  const {parsed:{week,phase},workout}=details;
   let sets = 0;
   let reps = 0;
   let volume = 0;
-  D[day].e.forEach((exercise, exerciseIndex) => {
-    const setCount = S.deload?.[week] ? Math.min(2, exercise[1]) : exercise[1];
+  workout.rows.forEach(({sourceDay,sourceIndex,exercise}) => {
+    const setCount=seasonalSetCount(phase,exercise,S.deload?.[week]);
     for (let setIndex = 0; setIndex < setCount; setIndex++) {
-      const key = exerciseKey(week, day, exerciseIndex, setIndex);
+      const key=exerciseKey(week,sourceDay,sourceIndex,setIndex);
       const value = readLog(key);
       if (!value.d || running.before?.includes(key) && !(value.completedAt >= running.start)) continue;
       sets++;
@@ -734,7 +888,7 @@ function showReport(entry) {
   element.innerHTML = `
     <p class="eyebrow">POST GAME REPORT</p>
     <h2>Training abgeschlossen</h2>
-    <p class="muted">Woche ${escapeHtml(String(entry.key).split('|')[0])} · ${escapeHtml(D[String(entry.key).split('|')[1]]?.n || 'Training')}</p>
+    <p class="muted">Woche ${escapeHtml(String(entry.key).split('|')[0])} · ${escapeHtml(sessionTitle(entry.key))}</p>
     <button id="closeReport" type="button">Bericht schließen</button>
     <strong id="kcal"></strong>
     <p class="muted" id="range"></p>
@@ -814,7 +968,10 @@ function changeSeasonPhase(phase) {
     $('#quickSeasonPhase').value = S.phase;
     return;
   }
+  const plan=ensureWeekPlan();
+  if(!weekHasRecords(S.week)&&!pastWeek(S.week)){plan.phase=phase;plan.extra=false;}
   S.phase = phase;
+  clampTrainingDay();
   $('#seasonPhase').value = phase;
   $('#quickSeasonPhase').value = phase;
   saveState();
@@ -935,7 +1092,7 @@ function syncCardio() {
 function renderCardio() {
   const running=S.cardioRunning;
   restoreCardioDraft();
-  $('#cardioSeason').textContent = S.deload?.[S.week] ? 'Deload: nur lockere Einheiten oder Pause.' : S.phase==='in' ? 'In-Season: Frische vor dem Spiel; zusätzliches intensives Training nur bei ausreichender Erholung.' : S.phase==='pre' ? 'Pre-Season: Platztraining berücksichtigen, harte Einheiten gezielt dosieren.' : 'Off-Season: Grundlagen aufbauen, danach Intervalle und Sprints dosiert ergänzen.';
+  $('#cardioSeason').textContent = S.deload?.[S.week] ? 'Deload: nur lockere Einheiten oder Pause.' : weekPlan().phase==='in' ? 'In-Season: Frische vor dem Spiel; zusätzliches intensives Training nur bei ausreichender Erholung.' : weekPlan().phase==='pre' ? 'Pre-Season: Platztraining berücksichtigen, harte Einheiten gezielt dosieren.' : 'Off-Season: Grundlagen aufbauen, danach Intervalle und Sprints dosiert ergänzen.';
   if(running && cardioModes[running.mode]) {$('#cardioMode').value=running.mode;cardioOptions();$('#cardioPlan').value=running.plan;}
   $('#cardioMode').disabled=$('#cardioPlan').disabled=Boolean(running);
   $('#cardioStart').hidden=Boolean(running);

@@ -24,3 +24,10 @@ Keep training features visible independently of release notices. Put new optiona
 - Separate Anzeigeindizes; die Reihenfolge der ursprünglichen Arrays, Satz-/Wiederholungszahlen, Übungsauswahl und v2-Kennzeichnungen bleiben unverändert. `rb-plan-v1` bleibt unverändert; keine Migration.
 - Unterkörper-Warm-up unverändert, keine PRO-Positionspläne.
 - Regression: 30 Übungsidentitäten, 97 Arbeitssätze und 20 Warm-up-Einträge je Normalwoche, V6.22-Backup und PWA-Update, Statistiken/Historie/YAZIO, Deload, neue Satzpausen, Saison und Cardio prüfen. Keine Veröffentlichung ohne erfolgreiche Tests und ausdrückliche Freigabe.
+
+## V7.0 – Season Performance System (Kandidat, nicht veröffentlicht)
+- Freigegebenes Konzept: Off-Season unverändert 4 Einheiten/97 Arbeitssätze; Pre-Season 3/52; In-Season bis zu 2/28. Spielfreie, erholte Wochen können ausdrücklich 2 Hip-Thrust-Sätze ergänzen.
+- Pro Woche Spieltag (offen, spielfrei, Samstag, Sonntag) und Mannschaftstraining speichern. Empfehlungen vermeiden Spiel-/Teamkonflikte im Pre-/In-Season-Profil; bei zu wenig freien Tagen Einheiten flexibel/optional. Off-Season bleibt der originale Split.
+- Stabile Übungs- und Satzschlüssel inkl. v2-IDs; neue Session-/Warm-up-Namespaces nur für Pre-/In-Season. Alte begonnene Wochen behalten das Originalprofil. Begonnene neue Wochen behalten ihr Profil; Spielplanung kann in der aktuellen Woche angepasst werden, ohne Einträge zu löschen. Frühere Wochen nicht nachträglich umplanen.
+- Vergleichbare Gewichtsvorschläge bei neuen Wiederholungszielen; bei abweichenden alten Leistungen wird der letzte Wert als Referenz angezeigt, nicht ungeprüft vorgeschlagen.
+- Saisonabhängiger Deload, PWA-Cache und vollständige Backup-/Historie-/YAZIO-/Offline-Regression. Keine PRO-Positionspläne. Keine Veröffentlichung ohne erfolgreiche Tests und ausdrückliche Freigabe.

@@ -1,7 +1,8 @@
 {
-  "version": "6.23",
+  "version": "7.0",
   "changes": [
-    "Übungsreihenfolge und Satzpausen für alle vier Workouts optimiert.",
-    "Oberkörper-Warm-up neu angeordnet und Schnellkraft-Hinweise präzisiert. Trainingsdaten bleiben zugeordnet."
+    "Drei saisonabhängige Trainingsprofile mit angepassten Einheiten, Sätzen und Wiederholungen.",
+    "Individuelle Spielwochenplanung für Samstag, Sonntag oder spielfreie Wochen. Mannschaftstraining einstellbar.",
+    "Daten und begonnene Trainingswochen bleiben erhalten."
   ]
 }
