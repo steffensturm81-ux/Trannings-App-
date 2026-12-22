@@ -77,6 +77,7 @@ test('each seasonal workout, deload, game choice and historical week remains cor
   await selectGame(page,'none');await page.locator('#weekExtra').check();expect(await verify(page,1,'in',{extra:true})).toBe(30);
   await selectGame(page,'sa');await expect(page.locator('#weekExtra')).toHaveCount(0);expect(await verify(page,1,'in')).toBe(28);
   await selectGame(page,'so');await expect(page.locator('#weekPlanSummary')).toContainText('Sonntag');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.locator('[data-team-day="2"]').uncheck();await page.locator('[data-team-day="3"]').check();
   await chooseDay(page,0);await input(page,'1|in|0|w0','d').check();
   await profile(page,'off');await expect(page.locator('#weekPlanSummary')).toContainText('In-Season');
@@ -137,5 +138,7 @@ test('real V6.23 upgrade preserves old selected season data, then logs and backs
     await page.reload();await nav(page,'train').click();await expect(input(page,'2|in|1|w0','d')).toBeChecked();
     await chooseDay(page,0);await expect(input(page,'2|0|v2-4|0','w')).toHaveValue('40');
     expect((await state(page)).sessions.at(-1).report.volume).toBe(980);
+    const confirm=page.waitForEvent('dialog').then(d=>d.accept());await page.locator('#reset').click();await confirm;
+    const reset=await state(page);expect(reset.log['2|0|v2-4|0']).toBeUndefined();expect(reset.log['2|in|0|w0']).toBeUndefined();expect(reset.log['2|in|1|w0'].d).toBe(true);expect(reset.log['1|0|2|0']).toEqual(log['1|0|2|0']);expect(reset.sessions).toEqual(fixture.sessions);
   }finally{if(browserName!=='webkit')await context.setOffline(false);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
