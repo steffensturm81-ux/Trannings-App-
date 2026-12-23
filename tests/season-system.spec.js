@@ -216,7 +216,7 @@ test('published V7.0 update fixes calendar conflicts and preserves mixed and Off
     const original=await backup(page);
     published=newFiles;await (await setting(page,'checkUpdate')).click();
     await expect(page.locator('#applyUpdate')).toBeEnabled({timeout:20000});await page.locator('#applyUpdate').click();
-    await expect(page.locator('.brand small')).toHaveText('Football Performance · V7.01',{timeout:20000});
+    await expect(page.locator('.brand small')).toHaveText('Football Performance · V'+JSON.parse(fs.readFileSync('release-notes.json','utf8')).version,{timeout:20000});
     await nav(page,'train').click();
     const calendar=()=>page.locator('#days [data-day]').evaluateAll(nodes=>nodes.map(e=>e.firstChild.textContent.trim()));
     expect(await calendar()).not.toContain('Mo');expect(await calendar()).not.toContain('Fr');
@@ -229,4 +229,23 @@ test('published V7.0 update fixes calendar conflicts and preserves mixed and Off
     expect(await page.evaluate(()=>fetch('/no-cache-test',{cache:'no-store'}).then(()=>false,()=>true))).toBe(true);
     await page.reload();await nav(page,'train').click();expect(await calendar()).toEqual(['Mo','Di','Do','Sa']);await expect(input(page,'2|0|2|0','w')).toHaveValue('85');
   }finally{if(browserName!=='webkit')await context.setOffline(false);server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+});
+
+
+test('Get Started is concise, explains season and weekly planning, and links to setup and training',async({page})=>{
+  await open(page);
+  const guide=page.locator('#getStarted');
+  await guide.locator('summary').click();
+  await expect(guide.locator('ol > li')).toHaveCount(5);
+  for(const label of ['Off-Season (4 Einheiten)','Pre-Season (3)','In-Season (bis zu 2)','Mannschaftstraining','Samstag, Sonntag, Spielfrei oder Noch nicht geplant','Die Gym-Tage passen sich automatisch an','Backup exportieren'])await expect(guide).toContainText(label);
+  const words=(await guide.locator('.guide-content').innerText()).trim().split(/\s+/).length;
+  expect(words).toBeLessThan(250);
+  await expect(guide).not.toContainText('Vorgabe: 102 kg');
+  const before=await state(page);
+  await guide.getByRole('button',{name:'Setup öffnen'}).click();await expect(page.locator('#settings')).toBeVisible();
+  await nav(page,'home').click();
+  if(!await guide.locator('.guide-content').isVisible())await guide.locator('summary').click();
+  await guide.getByRole('button',{name:'Zum Training'}).click();await expect(page.locator('#train')).toBeVisible();
+  await planner(page);await expect(page.locator('#weekGame')).toBeVisible();await expect(page.locator('[data-team-day]')).toHaveCount(7);
+  const after=await state(page);expect(after.log).toEqual(before.log);expect(after.sessions).toEqual(before.sessions);
 });

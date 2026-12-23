@@ -1,4 +1,4 @@
-const CACHE = 'gridiron-v7-01-week-planning';
+const CACHE = 'gridiron-v7-02-get-started';
 const ASSETS = ['./', './index.html', './style.css', './data.js', './app.js', './app.webmanifest', './gridiron-preview.jpg'];
 const SHELL = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
 
