@@ -37,3 +37,8 @@ Keep training features visible independently of release notices. Put new optiona
 - Vier Workouts/97 Arbeitssätze und ursprüngliche Speicher-IDs bleiben unverändert; nur Wochentagsanzeige und Empfehlungen werden neu berechnet. Konfliktfreie Standardtermine bleiben bevorzugt; bei unzureichend freien Tagen flexible/auslassbare Einheiten.
 - Additiver Kalender-Snapshot in bestehenden Wochenplänen bewahrt frühere Empfehlungen; ältere Off-Season-Wochen ohne Snapshot behalten ihren ursprünglichen Split. Keine Änderung des Storage-Keys.
 - Keine automatische Veröffentlichung; Regression und ausdrückliche Freigabe erforderlich.
+
+## V7.02 – Get Started (Testkandidat)
+- Einstieg deutlich gekürzt; aktuelle Saisonprofile und flexible Wochenplanung einschließlich Mannschaftstraining und Spieltag (offen, spielfrei, Samstag, Sonntag) erklärt. Veraltete feste Wochentage und Gewichtsvorgabe entfernt.
+- Kurzhinweise zu Cardio, Installation/Offline und Backup erhalten. Keine Änderung der Trainingslogik, UI-Navigation, Speicher-IDs oder Übungsdaten.
+- Versionshistorie, Release Notes und App-Shell-Cache angepasst. Regression: Get-Started-Anzeige und Navigation sowie bestehende PWA-/Trainingsdaten-Tests. Keine Veröffentlichung ohne erfolgreiche Tests und ausdrückliche Freigabe.
